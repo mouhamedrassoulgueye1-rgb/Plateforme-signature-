@@ -1,58 +1,71 @@
 <?php
 /**
  * DUT1 – « Box » de signature. Le DUT1 tend son téléphone ; le parrain / la Mame saisit SES identifiants.
- *   succès            → retour à l'accueil avec un message de confirmation
- *   déjà signé (1062) → retour à l'accueil avec un message d'échec (RG6)
- *   identifiants faux → on reste dans la box avec l'erreur, pour réessayer
+ *   succès / déjà signé → retour à l'accueil avec un message (MESSAGES_SIGNATURE)
+ *   identifiants faux   → on reste sur la page avec l'erreur, pour réessayer
+ * Le parrain n'est pas connecté pour autant : la session reste celle du DUT1.
  */
-require __DIR__ . '/commun.php';
+require_once __DIR__ . '/../includes/init.php';
+$moi = exiger_role('dut1');
 
-$dut1 = exiger_filleul($pdo);
-$idFilleul = (int) $dut1['id_filleul'];
-
-$erreur = null;
-$saisie = '';
+$erreur = '';
+$nom_utilisateur = '';
 
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
-    $saisie = trim((string) ($_POST['nom_utilisateur'] ?? ''));
-    $mdp    = (string) ($_POST['mot_de_passe'] ?? '');
+    verifier_csrf();
+    $nom_utilisateur = normaliser_nom_utilisateur((string) ($_POST['nom_utilisateur'] ?? ''));
+    $mot_de_passe    = (string) ($_POST['mot_de_passe'] ?? '');
 
-    if (!csrf_valide($_POST['csrf'] ?? null)) {
-        $erreur = 'La page a expiré. Recharge-la puis réessaie.';
-    } elseif ($saisie === '' || $mdp === '') {
-        $erreur = 'Renseigne ton nom d\'utilisateur et ton mot de passe.';
+    // 5 essais ratés puis 60 s d'attente (sinon un DUT1 pourrait deviner le mot de passe d'un parrain)
+    $echecs = $_SESSION['signer_echecs'] ?? ['nb' => 0, 'depuis' => 0];
+    if (time() - $echecs['depuis'] >= 60) {
+        $echecs = ['nb' => 0, 'depuis' => 0];
+    }
+
+    if ($echecs['nb'] >= 5) {
+        $erreur = 'Trop d’essais. Patientez une minute avant de réessayer.';
+    } elseif ($nom_utilisateur === '' || $mot_de_passe === '') {
+        $erreur = 'Renseignez le nom d’utilisateur et le mot de passe du parrain ou de la Mame.';
     } else {
-        $st = $pdo->prepare('SELECT id_parrain, mot_de_passe, statut_compte FROM parrain WHERE nom_utilisateur = ?');
-        $st->execute([$saisie]);
-        $parrain = $st->fetch();
-
-        if (!$parrain || !password_verify($mdp, $parrain['mot_de_passe'])) {
-            $erreur = 'Nom d\'utilisateur ou mot de passe incorrect.';
-        } elseif ($parrain['statut_compte'] !== 'actif') {
-            $erreur = 'Ce compte est suspendu. Contacte l\'administrateur.';
+        $parrain = verifier_identifiants($pdo, 'parrain', $nom_utilisateur, $mot_de_passe);
+        if ($parrain === null) {
+            $echecs['nb']++;
+            $echecs['depuis'] = time();
+            $_SESSION['signer_echecs'] = $echecs;
+            $erreur = 'Nom d’utilisateur ou mot de passe incorrect, ou compte suspendu.';
         } else {
-            try {
-                $ins = $pdo->prepare('INSERT INTO signature (id_parrain, id_filleul) VALUES (?, ?)');
-                $ins->execute([(int) $parrain['id_parrain'], $idFilleul]);
-                flash('succes', 'Signature enregistrée. Merci !');
-            } catch (PDOException $ex) {
-                if ((int) ($ex->errorInfo[1] ?? 0) === 1062) {
-                    flash('echec', 'Signature refusée : tu as déjà signé pour cette personne.');
-                } else {
-                    flash('echec', 'La signature a échoué. Réessaie dans un instant.');
-                }
-            }
-            header('Location: accueil.php');
-            exit;
+            unset($_SESSION['signer_echecs']);
+            $resultat = enregistrer_signature($pdo, $parrain['id'], $moi['id']);
+            flash($resultat === 'ok' ? 'succes' : 'erreur', MESSAGES_SIGNATURE[$resultat]);
+            rediriger('dut1/accueil.php');
         }
     }
 }
 
-$contenu = vue('signer', [
-    'html_erreur' => $erreur ? vue('message', ['type' => 'echec', 'role' => 'alert', 'texte' => $erreur]) : '',
-    'nom_dut1'    => $dut1['prenom'] . ' ' . $dut1['nom'],
-    'csrf'        => csrf_token(),
-    'saisie'      => $saisie,
-]);
+$titre_page = 'Se faire signer';
+require __DIR__ . '/../includes/header.php';
+?>
+<section class="carte signer-carte">
+    <h1>Se faire signer</h1>
+    <p>Passez le téléphone à votre parrain ou à votre Mame : il ou elle saisit ses propres identifiants
+       pour signer pour <strong><?= e($moi['prenom'] . ' ' . $moi['nom']) ?></strong>.</p>
 
-echo page('Signer', $contenu, [], '', 'page-box');
+    <?php if ($erreur !== ''): ?>
+        <div class="alerte alerte-erreur" role="alert"><?= e($erreur) ?></div>
+    <?php endif; ?>
+
+    <form class="formulaire" method="post" autocomplete="off">
+        <?= champ_csrf() ?>
+        <div class="champ">
+            <label for="nom_utilisateur">Nom d’utilisateur</label>
+            <input id="nom_utilisateur" name="nom_utilisateur" required autocapitalize="none" value="<?= e($nom_utilisateur) ?>">
+        </div>
+        <div class="champ">
+            <label for="mot_de_passe">Mot de passe</label>
+            <input id="mot_de_passe" name="mot_de_passe" type="password" required autocomplete="off">
+        </div>
+        <button class="btn">Signer</button>
+    </form>
+    <p><a href="<?= e(url('dut1/accueil.php')) ?>">Retour à l’accueil</a></p>
+</section>
+<?php require __DIR__ . '/../includes/footer.php'; ?>
