@@ -1,57 +1,107 @@
 <?php
 /**
- * DUT1 – Registre des parrains et Mames : liste complète, checklist cochée automatiquement,
- * filtrage pavillon › étage › chambre (dut1.js). registre.php?non_signes=1 → « Pas encore signé » pré-coché.
+ * DUT1 – Registre des parrains et Mames : liste complète, case « a signé » cochée automatiquement,
+ * filtres pavillon › étage › chambre et « pas encore signé » (formulaire GET, sans JavaScript).
+ * registre.php?non_signes=1 → « Pas encore signé » pré-coché.
  */
-require __DIR__ . '/commun.php';
-require __DIR__ . '/chambres.php';
+require_once __DIR__ . '/../includes/init.php';
+$moi = exiger_role('dut1');
+require_once __DIR__ . '/chambres.php';
 
-$dut1 = exiger_filleul($pdo);
-
-$st = $pdo->prepare(
+$req = $pdo->prepare(
     'SELECT p.prenom, p.nom, p.type_parrain, p.chambre, p.photo, (s.id_parrain IS NOT NULL) AS a_signe
      FROM parrain p
      LEFT JOIN signature s ON s.id_parrain = p.id_parrain AND s.id_filleul = ?
      WHERE p.statut_compte = \'actif\'
      ORDER BY p.nom, p.prenom'
 );
-$st->execute([(int) $dut1['id_filleul']]);
-$registre = $st->fetchAll();
-$arbre = construire_arbre($registre);          // ajoute aussi $ligne['info']
+$req->execute([$moi['id']]);
+$registre = $req->fetchAll();
+$arbre    = construire_arbre($registre);        // ajoute aussi $ligne['info']
 
-$lignes = '';
-foreach ($registre as $r) {
+// Filtres : chaque valeur est vérifiée contre l'arbre (une valeur inconnue est ignorée)
+$pavillon   = (string) ($_GET['pavillon'] ?? '');
+$etage      = (string) ($_GET['etage'] ?? '');
+$chambre    = (string) ($_GET['chambre'] ?? '');
+$non_signes = !empty($_GET['non_signes']);
+if ($pavillon !== '' && !isset($arbre[$pavillon])) {
+    $pavillon = '';
+}
+if ($etage !== '' && ($pavillon === '' || !isset($arbre[$pavillon][$etage]))) {
+    $etage = '';
+}
+if ($chambre !== '' && ($etage === '' || !ctype_digit($chambre) || !in_array((int) $chambre, $arbre[$pavillon][$etage], true))) {
+    $chambre = '';
+}
+
+$affiches = array_filter($registre, function (array $r) use ($pavillon, $etage, $chambre, $non_signes): bool {
     $i = $r['info'];
-    $lignes .= vue('ligne', [
-        'classe'      => $r['a_signe'] ? 'fait' : '',
-        'pav'         => $i['pavillon'],
-        'etage'       => $i['etage'],
-        'chambre_num' => $i['chambre'] ?? '',
-        'signe'       => $r['a_signe'] ? '1' : '0',
-        'etat'        => $r['a_signe'] ? 'A signé : ' : 'Pas encore signé : ',
-        'html_avatar' => avatar_html($r),
-        'nom'         => $r['prenom'] . ' ' . $r['nom'],
-        'type'        => $r['type_parrain'],
-        'chambre'     => $i['affiche'],
-    ]);
-}
+    return ($pavillon === '' || $i['pavillon'] === $pavillon)
+        && ($etage === '' || $i['etage'] === $etage)
+        && ($chambre === '' || (string) $i['chambre'] === $chambre)
+        && (!$non_signes || !$r['a_signe']);
+});
+$n = count($affiches);
 
-$options = '';
-foreach (array_keys($arbre) as $pav) {
-    $options .= vue('option', [
-        'valeur'  => $pav,
-        'libelle' => $pav === '?' ? 'Chambre non reconnue' : 'Pavillon ' . $pav,
-    ]);
-}
+$titre_page = 'Registre';
+require __DIR__ . '/../includes/header.php';
+?>
+<section class="carte registre-carte">
+    <h1>Registre des parrains et Mames</h1>
+    <p>Retrouvez chaque parrain et Mame par pavillon, étage et chambre.</p>
 
-$contenu = vue('registre', [
-    'html_entete'      => vue('entete', ['titre' => 'Registre des parrains et Mames', 'sous_titre' => 'Retrouve chaque parrain et Mame par pavillon, étage et chambre.']),
-    'html_options_pav' => $options,
-    'html_lignes'      => $lignes,
-    'html_arbre_json'  => json_encode($arbre, JSON_UNESCAPED_UNICODE | JSON_HEX_TAG | JSON_HEX_AMP),
-    'html_pied'        => vue('pied'),
-    'aucun'            => ETAGE_AUCUN,
-    'non_signes'       => !empty($_GET['non_signes']) ? 'checked' : '',
-]);
+    <form class="formulaire registre-filtres" method="get">
+        <div class="champ">
+            <label for="registre-pavillon">Pavillon</label>
+            <select id="registre-pavillon" name="pavillon">
+                <option value="">Tous les pavillons</option>
+                <?php foreach (array_keys($arbre) as $pav): ?>
+                    <option value="<?= e($pav) ?>"<?= $pav === $pavillon ? ' selected' : '' ?>><?= $pav === '?' ? 'Chambre non reconnue' : 'Pavillon ' . e($pav) ?></option>
+                <?php endforeach; ?>
+            </select>
+        </div>
+        <div class="champ">
+            <label for="registre-etage">Étage</label>
+            <select id="registre-etage" name="etage"<?= $pavillon === '' ? ' disabled' : '' ?>>
+                <option value="">Tous les étages</option>
+                <?php foreach ($pavillon !== '' ? array_keys($arbre[$pavillon]) : [] as $et): ?>
+                    <option value="<?= e($et) ?>"<?= $et === $etage ? ' selected' : '' ?>><?= e($et === ETAGE_AUCUN ? 'Sans étage' : $et) ?></option>
+                <?php endforeach; ?>
+            </select>
+        </div>
+        <div class="champ">
+            <label for="registre-chambre">Chambre</label>
+            <select id="registre-chambre" name="chambre"<?= $etage === '' ? ' disabled' : '' ?>>
+                <option value="">Toutes les chambres</option>
+                <?php foreach ($etage !== '' ? $arbre[$pavillon][$etage] : [] as $ch): ?>
+                    <option value="<?= e($ch) ?>"<?= (string) $ch === $chambre ? ' selected' : '' ?>><?= e($ch) ?></option>
+                <?php endforeach; ?>
+            </select>
+        </div>
+        <label class="registre-case">
+            <input type="checkbox" name="non_signes" value="1"<?= $non_signes ? ' checked' : '' ?>> Pas encore signé
+        </label>
+        <button class="btn">Filtrer</button>
+        <a href="<?= e(url('dut1/registre.php')) ?>">Réinitialiser</a>
+    </form>
+    <p><small>Choisissez un pavillon puis cliquez sur « Filtrer » pour affiner par étage, puis par chambre.</small></p>
 
-echo page('Registre', $contenu, ['dut1.js'], 'registre');
+    <p class="registre-compteur"><?= e($n) ?> <?= $n > 1 ? 'personnes affichées' : 'personne affichée' ?></p>
+
+    <?php if ($n > 0): ?>
+        <ul class="signataire-liste">
+            <?php foreach ($affiches as $r): ?>
+                <li class="signataire-ligne">
+                    <input type="checkbox" disabled<?= $r['a_signe'] ? ' checked' : '' ?> aria-label="<?= $r['a_signe'] ? 'A signé' : 'Pas encore signé' ?>">
+                    <?= html_avatar($r) ?>
+                    <strong><?= e($r['prenom'] . ' ' . $r['nom']) ?></strong>
+                    <small><?= e(libelle_type_parrain($r['type_parrain']) . ' · ' . $r['info']['affiche']) ?></small>
+                    — <?= $r['a_signe'] ? 'A signé' : 'Pas encore signé' ?>
+                </li>
+            <?php endforeach; ?>
+        </ul>
+    <?php else: ?>
+        <p>Aucun parrain ni Mame ne correspond à ces filtres.</p>
+    <?php endif; ?>
+</section>
+<?php require __DIR__ . '/../includes/footer.php'; ?>
