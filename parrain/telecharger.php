@@ -1,26 +1,31 @@
 <?php
 /**
- * PARRAIN / MAME – Téléchargement de la liste des DUT1 pour lesquels j'ai signé (CSV).
+ * PARRAIN / MAME – Téléchargement (CSV) de la liste des DUT1 pour lesquels j'ai signé.
  * Séparateur « ; » et BOM UTF-8 : s'ouvre correctement dans Excel en français.
  */
-require __DIR__ . '/commun.php';
+require_once __DIR__ . '/../includes/init.php';
+$moi = exiger_role('parrain');
 
-$p = exiger_parrain($pdo);
-
-$st = $pdo->prepare(
-    'SELECT f.prenom, f.nom, f.telephone, s.date_signature
-     FROM signature s JOIN filleul f ON f.id_filleul = s.id_filleul
-     WHERE s.id_parrain = ? ORDER BY s.date_signature'
-);
-$st->execute([(int) $p['id_parrain']]);
+// Neutralise les cellules qui commencent par = + - @ (injection de formule Excel)
+$securiser = fn(string $valeur): string => preg_match('/^[=+\-@\t\r]/', $valeur) ? "'" . $valeur : $valeur;
+// Téléphone (chiffres seuls en base) écrit pour qu'Excel l'affiche en entier
+$telephone = function (?string $valeur): string {
+    $chiffres = preg_replace('/\D+/', '', (string) $valeur);
+    return $chiffres === '' ? '' : '="' . $chiffres . '"';
+};
 
 header('Content-Type: text/csv; charset=UTF-8');
-header('Content-Disposition: attachment; filename="mes_signatures_' . preg_replace('/[^A-Za-z0-9_-]/', '', $p['nom_utilisateur']) . '.csv"');
+header('Content-Disposition: attachment; filename="mes_signatures_' . preg_replace('/[^A-Za-z0-9_.-]/', '', $moi['nom_utilisateur']) . '.csv"');
 
-$out = fopen('php://output', 'w');
-fwrite($out, "\xEF\xBB\xBF");
-fputcsv($out, ['Prénom', 'Nom', 'Téléphone', 'Date de signature'], ';', '"', '');
-while ($l = $st->fetch()) {
-    fputcsv($out, [cellule_sure($l['prenom']), cellule_sure($l['nom']), $l['telephone'], $l['date_signature']], ';', '"', '');
+$sortie = fopen('php://output', 'w');
+fwrite($sortie, "\xEF\xBB\xBF");
+fputcsv($sortie, ['Prénom', 'Nom', 'Téléphone', 'Date de signature'], ';', '"', '');
+foreach (filleuls_signes_par($pdo, $moi['id']) as $f) {
+    fputcsv($sortie, [
+        $securiser($f['prenom']),
+        $securiser($f['nom']),
+        $telephone($f['telephone']),
+        (new DateTime($f['date_signature']))->format('d/m/Y H:i'),
+    ], ';', '"', '');
 }
-fclose($out);
+fclose($sortie);
