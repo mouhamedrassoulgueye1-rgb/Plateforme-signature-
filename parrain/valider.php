@@ -1,58 +1,68 @@
 <?php
 /**
  * PARRAIN / MAME – CIBLE DU QR CODE d'un DUT1 (adresse encodée par dut1/accueil.php) :
- *   valider.php?id_filleul=12
+ *   valider.php?dut1=12
  * GET  → carte du DUT1 + bouton « Confirmer ma signature » (évite une signature par simple lien)
- * POST → enregistre la signature (clé primaire composée : 2e tentative = erreur 1062, RG6)
- * Non connecté : exiger_parrain() mémorise l'adresse et envoie se connecter (équipe 2), puis on revient ici.
+ * POST → enregistrer_signature() ; une 2e tentative renvoie 'deja_signe' (RG6)
  */
-require __DIR__ . '/commun.php';
+require_once __DIR__ . '/../includes/init.php';
+$moi = exiger_role('parrain');
 
-$p = exiger_parrain($pdo);
-
-$idFilleul = (int) ($_GET['id_filleul'] ?? 0);
-$st = $pdo->prepare('SELECT id_filleul, prenom, nom, photo FROM filleul WHERE id_filleul = ? AND statut_compte = \'actif\'');
-$st->execute([$idFilleul]);
-$dut1 = $st->fetch();
-if (!$dut1) {
-    page_erreur('QR code invalide', 'Ce code ne correspond à aucun DUT1 actif.', 404);
-}
-$nomDut1 = $dut1['prenom'] . ' ' . $dut1['nom'];
-
-if ($_SERVER['REQUEST_METHOD'] === 'POST') {
-    if (!csrf_valide($_POST['csrf'] ?? null)) {
-        flash('echec', 'La page a expiré. Scanne de nouveau le QR code.');
-    } else {
-        try {
-            $ins = $pdo->prepare('INSERT INTO signature (id_parrain, id_filleul) VALUES (?, ?)');
-            $ins->execute([(int) $p['id_parrain'], $idFilleul]);
-            flash('succes', 'Signature enregistrée pour ' . $nomDut1 . '. Merci !');
-        } catch (PDOException $ex) {
-            if ((int) ($ex->errorInfo[1] ?? 0) === 1062) {
-                flash('echec', 'Signature refusée : tu as déjà signé pour ' . $nomDut1 . '.');
-            } else {
-                flash('echec', 'La signature a échoué. Réessaie dans un instant.');
-            }
+/** Photo de la personne (colonne « photo ») ou, à défaut, ses initiales. */
+if (!function_exists('html_avatar')) {
+    function html_avatar(array $personne, int $taille = 44): string
+    {
+        if (!empty($personne['photo'])) {
+            return '<img class="avatar-signataire" width="' . $taille . '" height="' . $taille . '" src="' . e(url($personne['photo'])) . '" alt="">';
         }
+        $initiales = mb_strtoupper(mb_substr((string) $personne['prenom'], 0, 1) . mb_substr((string) $personne['nom'], 0, 1));
+        return '<strong class="avatar-signataire avatar-signataire-initiales" aria-hidden="true">' . e($initiales) . '</strong>';
     }
-    header('Location: accueil.php');
-    exit;
 }
 
-$st = $pdo->prepare('SELECT COUNT(*) FROM signature WHERE id_parrain = ? AND id_filleul = ?');
-$st->execute([(int) $p['id_parrain'], $idFilleul]);
-$dejaSigne = (int) $st->fetchColumn() > 0;
+$id_dut1 = (int) ($_GET['dut1'] ?? 0);
+$req = $pdo->prepare('SELECT id_filleul, prenom, nom, photo FROM filleul WHERE id_filleul = ? AND statut_compte = \'actif\'');
+$req->execute([$id_dut1]);
+$dut1 = $req->fetch() ?: null;
 
-$action = $dejaSigne
-    ? vue('message', ['type' => 'echec', 'role' => 'status', 'texte' => 'Tu as déjà signé pour cette personne.']) . vue('lien_retour')
-    : vue('formulaire_confirmation', ['id' => $idFilleul, 'csrf' => csrf_token()]);
+if ($dut1 !== null && $_SERVER['REQUEST_METHOD'] === 'POST') {
+    verifier_csrf();
+    $resultat = enregistrer_signature($pdo, $moi['id'], $id_dut1);
+    flash($resultat === 'ok' ? 'succes' : 'erreur', MESSAGES_SIGNATURE[$resultat]);
+    rediriger('parrain/accueil.php');
+}
 
-$contenu = vue('confirmer', [
-    'html_entete' => vue('entete', ['titre' => 'Confirmer la signature', 'sous_titre' => 'Vérifie la personne avant de confirmer.']),
-    'html_avatar' => avatar_html($dut1, 'grand'),
-    'html_action' => $action,
-    'html_pied'   => vue('pied'),
-    'nom_dut1'    => $nomDut1,
-]);
+$deja_signe = false;
+if ($dut1 !== null) {
+    $req = $pdo->prepare('SELECT COUNT(*) FROM signature WHERE id_parrain = ? AND id_filleul = ?');
+    $req->execute([$moi['id'], $id_dut1]);
+    $deja_signe = (int) $req->fetchColumn() > 0;
+} else {
+    http_response_code(404);
+}
 
-echo page('Confirmer la signature', $contenu, [], 'scanner');
+$titre_page = $dut1 === null ? 'QR code invalide' : 'Confirmer la signature';
+require __DIR__ . '/../includes/header.php';
+?>
+<section class="carte valider-carte">
+<?php if ($dut1 === null): ?>
+    <h1>QR code invalide</h1>
+    <div class="alerte alerte-erreur" role="alert">Ce code ne correspond à aucun DUT1 actif.</div>
+    <p><a class="btn" href="<?= e(url('parrain/scanner.php')) ?>">Scanner un autre code</a></p>
+<?php else: ?>
+    <h1>Confirmer la signature</h1>
+    <p>Vérifiez la personne avant de confirmer.</p>
+    <p><?= html_avatar($dut1, 96) ?></p>
+    <p class="valider-nom"><strong><?= e($dut1['prenom'] . ' ' . $dut1['nom']) ?></strong></p>
+    <?php if ($deja_signe): ?>
+        <div class="alerte alerte-info" role="status">Vous avez déjà signé pour cette personne.</div>
+        <p><a class="btn" href="<?= e(url('parrain/accueil.php')) ?>">Retour à l’accueil</a></p>
+    <?php else: ?>
+        <form class="formulaire" method="post" action="<?= e(url('parrain/valider.php?dut1=' . $id_dut1)) ?>">
+            <?= champ_csrf() ?>
+            <button class="btn">Confirmer ma signature</button>
+        </form>
+    <?php endif; ?>
+<?php endif; ?>
+</section>
+<?php require __DIR__ . '/../includes/footer.php'; ?>
