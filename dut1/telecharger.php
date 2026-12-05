@@ -1,37 +1,26 @@
 <?php
 /**
- * DUT1 – Téléchargement de la liste des personnes qui ont signé pour moi (CSV).
+ * DUT1 – Téléchargement (CSV) de la liste des personnes qui ont signé pour moi.
  * Séparateur « ; » et BOM UTF-8 : s'ouvre correctement dans Excel en français.
  */
-require __DIR__ . '/commun.php';
-require __DIR__ . '/chambres.php';
-
-$dut1 = exiger_filleul($pdo);
-$idFilleul = (int) $dut1['id_filleul'];
-
-$st = $pdo->prepare('SELECT nom_utilisateur FROM filleul WHERE id_filleul = ?');
-$st->execute([$idFilleul]);
-$login = (string) $st->fetchColumn();
-
-$st = $pdo->prepare(
-    'SELECT p.prenom, p.nom, p.type_parrain, p.chambre, p.telephone, s.date_signature
-     FROM signature s
-     JOIN parrain p ON p.id_parrain = s.id_parrain
-     WHERE s.id_filleul = ?
-     ORDER BY s.date_signature'
-);
-$st->execute([$idFilleul]);
+require_once __DIR__ . '/../includes/init.php';
+$moi = exiger_role('dut1');
+require_once __DIR__ . '/chambres.php';
 
 header('Content-Type: text/csv; charset=UTF-8');
-header('Content-Disposition: attachment; filename="signatures_' . preg_replace('/[^A-Za-z0-9_-]/', '', $login) . '.csv"');
+header('Content-Disposition: attachment; filename="signatures_' . preg_replace('/[^A-Za-z0-9_.-]/', '', $moi['nom_utilisateur']) . '.csv"');
 
-$out = fopen('php://output', 'w');
-fwrite($out, "\xEF\xBB\xBF");
-fputcsv($out, ['Prénom', 'Nom', 'Type', 'Chambre', 'Téléphone', 'Date de signature'], ';', '"', '');
-while ($l = $st->fetch()) {
-    fputcsv($out, [
-        cellule_sure($l['prenom']), cellule_sure($l['nom']), $l['type_parrain'],
-        analyser_chambre($l['chambre'])['affiche'], $l['telephone'], $l['date_signature'],
+$sortie = fopen('php://output', 'w');
+fwrite($sortie, "\xEF\xBB\xBF");
+fputcsv($sortie, ['Prénom', 'Nom', 'Type', 'Chambre', 'Téléphone', 'Date de signature'], ';', '"', '');
+foreach (signataires_du_filleul($pdo, $moi['id']) as $s) {
+    fputcsv($sortie, [
+        securiser_cellule_csv($s['prenom']),
+        securiser_cellule_csv($s['nom']),
+        libelle_type_parrain($s['type_parrain']),
+        analyser_chambre($s['chambre'])['affiche'],
+        formater_telephone_csv($s['telephone']),
+        formater_date($s['date_signature']),
     ], ';', '"', '');
 }
-fclose($out);
+fclose($sortie);
