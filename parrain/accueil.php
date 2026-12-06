@@ -2,6 +2,10 @@
 /** PARRAIN / MAME – Accueil : nombre de signatures données, bouton « Scanner un QR code », dernières signatures, mode d'emploi. */
 require_once __DIR__ . '/../includes/init.php';
 $moi = exiger_role('parrain');
+require_once __DIR__ . '/../includes/profil.php';
+
+// « Mes informations » : enregistrement puis retour ici si tout est bon
+$erreurs_profil = traiter_profil($pdo, 'parrain', $moi['id']);
 
 /** Photo de la personne (colonne « photo ») ou, à défaut, ses initiales. */
 if (!function_exists('html_avatar')) {
@@ -64,4 +68,6 @@ require __DIR__ . '/../includes/header.php';
         <li>Vérifiez la personne puis confirmez votre signature.</li>
     </ol>
 </section>
+
+<?php afficher_profil($pdo, 'parrain', $moi['id'], $erreurs_profil); ?>
 <?php require __DIR__ . '/../includes/footer.php'; ?>

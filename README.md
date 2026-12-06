@@ -17,11 +17,12 @@ Stack : HTML, CSS, JavaScript, PHP, MySQL.
 
 | Fichier | Rôle | Équipe |
 |---|---|---|
-| `index.php` | Page d'entrée neutre : connexion unique, sans lien vers l'espace DUT1 ni l'espace parrain | Commun |
+| `index.php` | Racine neutre : nom du site seulement. Chaque espace est caché (404) sans son lien `?acces=…` (clés `ACCES_*`) | Commun |
 | `config/db.example.php` | Modèle de configuration (base, `BASE_URL`) | Commun |
 | `includes/init.php` | Démarrage de chaque page : session, `$pdo`, fonctions | Commun |
 | `includes/fonctions.php` | Échappement, redirection, messages, CSRF, validations, photos | Commun |
 | `includes/auth.php` | Identifiants, session, protection des pages selon le rôle | Commun |
+| `includes/profil.php` | « Mes informations » sur l'accueil DUT1 et parrain : nom, prénom, téléphone, photo, chambre, mot de passe | Commun |
 | `includes/signatures.php` | Enregistrement d'une signature (refus des doublons), compteurs, rang, listes | Commun |
 | `includes/header.php`, `includes/footer.php` | En-tête (menu selon le rôle), bandeau et pied de page : la maquette unique du site | Commun |
 | `assets/css/style.css`, `assets/js/main.js` | Style et script communs | Commun |

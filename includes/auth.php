@@ -65,13 +65,16 @@ function exiger_role(string $role): array
     global $pdo;
     $u = utilisateur();
     if ($u === null) {
+        // Visiteur sans le lien de cet espace : la page « n'existe pas » (on ne révèle pas sa page de connexion)
+        if ($role !== 'admin' && !acces_espace($role)) {
+            page_introuvable();
+        }
         flash('erreur', 'Connecte-toi pour accéder à cette page.');
         rediriger(ROLES[$role]['connexion']);
     }
     if ($u['role'] !== $role) {
-        // Connecté, mais avec un autre rôle : retour sur sa propre page d'accueil
-        flash('info', 'Cette page n’est pas accessible avec ton compte.');
-        rediriger(ROLES[$u['role']]['accueil']);
+        // Connecté avec un autre rôle : même réponse qu'une adresse inexistante, rien n'indique que la page existe
+        page_introuvable();
     }
     // Le compte a pu être suspendu ou supprimé par l'admin depuis la connexion : on vérifie à chaque page
     $r = ROLES[$role];
@@ -83,6 +86,14 @@ function exiger_role(string $role): array
         fermer_session();
         flash('erreur', 'Ton compte n’est plus actif. Contacte l’administration.');
         rediriger($r['connexion']);
+    }
+    // Toute personne connectée reçoit l'accès durable à son espace (comptes déjà connectés lors de la
+    // mise en ligne des espaces cachés : ils gardent leur page de connexion même après la fin de la session)
+    if ($role !== 'admin') {
+        $cookie = $_COOKIE[cookie_acces_nom($role)] ?? null;
+        if (!is_string($cookie) || !hash_equals(cookie_acces_valeur($role), $cookie)) {
+            accorder_acces($role);
+        }
     }
     return $u;
 }

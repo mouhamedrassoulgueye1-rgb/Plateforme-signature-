@@ -1,23 +1,24 @@
 <?php
 require_once __DIR__ . '/includes/init.php';
-require_once __DIR__ . '/connexion/fonctions_connexion.php';
 
 // Déjà connecté : direction la page d'accueil de son rôle
 if ($u = utilisateur()) {
     rediriger(ROLES[$u['role']]['accueil']);
 }
 
-// Page commune et neutre : un seul formulaire, aucun lien vers l'espace DUT1 ou l'espace parrain.
-// Le compte est cherché chez les DUT1 puis chez les parrains / marraines / Mames.
-$erreur = '';
-if ($_SERVER['REQUEST_METHOD'] === 'POST') {
-    $erreur = traiter_connexion($pdo, ['dut1', 'parrain']);
+// Racine neutre : aucun formulaire, aucun lien vers un espace. Chacun entre par le lien de son espace.
+// Si cet appareil connaît déjà un seul espace (lien reçu ou connexion passée), on y va directement.
+$espaces_connus = array_values(array_filter(['dut1', 'parrain'], 'acces_espace'));
+if (count($espaces_connus) === 1) {
+    rediriger('espace/' . $espaces_connus[0] . '.php');
 }
 
-$titre_page = 'Connexion';
+$titre_page = 'Bienvenue';
 $bandeau = ['titre' => 'SITE SIGNATURE 2027', 'texte' => 'Un lien aujourd’hui, une force demain !', 'sur_titre' => 'ESP Dakar · Département Informatique'];
-$scripts_page = ['assets/js/connexion.js'];
 require __DIR__ . '/includes/header.php';
-
-afficher_formulaire_connexion(null, $erreur);
-require __DIR__ . '/includes/footer.php';
+?>
+<section class="carte carte-etroite centre">
+    <h2>Bienvenue</h2>
+    <p class="petit">Pour entrer, utilise le lien de ton espace qu’on t’a transmis.</p>
+</section>
+<?php require __DIR__ . '/includes/footer.php'; ?>

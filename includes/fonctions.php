@@ -56,13 +56,116 @@ function texte_demande_lien(?string $role): string
 
 /**
  * Espace d'une page publique d'après son adresse : 'dut1' pour espace/dut1.php, connexion/dut1.php,
- * inscription/dut1.php ; 'parrain' pour leurs équivalents ; null pour une page commune (index.php).
+ * inscription/dut1.php ; 'parrain' pour leurs équivalents ; null pour une page commune (index.php)
+ * ou pour un espace auquel le visiteur n'a pas accès (il ne doit même pas en voir le nom).
  * Sert à ne jamais montrer l'autre espace dans le menu, le logo ou les textes.
  */
 function espace_de_la_page(): ?string
 {
     $script = (string) ($_SERVER['SCRIPT_NAME'] ?? '');
-    return preg_match('#/(?:espace|connexion|inscription)/(dut1|parrain)\.php$#', $script, $m) ? $m[1] : null;
+    if (!preg_match('#/(?:espace|connexion|inscription)/(dut1|parrain)\.php$#', $script, $m)) {
+        return null;
+    }
+    return acces_espace($m[1]) ? $m[1] : null;
+}
+
+// ---------------------------------------------------------------------------------------------
+// Espaces cachés : les pages publiques d'un espace (accueil, connexion, inscription) n'existent
+// que pour qui a reçu le lien de cet espace. Sans lui, elles répondent « page introuvable » (404) :
+// deviner l'adresse de l'autre espace ne mène nulle part.
+// ---------------------------------------------------------------------------------------------
+
+/** Clé secrète d'accès à un espace (ACCES_DUT1 / ACCES_PARRAIN dans config/db.php), '' si absente. */
+function cle_acces(string $role): string
+{
+    $constante = 'ACCES_' . strtoupper($role);
+    return defined($constante) ? (string) constant($constante) : '';
+}
+
+/** Chemin du lien d'un espace à transmettre (sans le domaine), '' si la clé n'est pas configurée. */
+function lien_acces(string $role): string
+{
+    $cle = cle_acces($role);
+    return $cle === '' ? '' : url('espace/' . $role . '.php?acces=' . rawurlencode($cle));
+}
+
+/** Nom du cookie d'accès d'un espace : opaque, il ne dit pas de quel espace il s'agit. */
+function cookie_acces_nom(string $role): string
+{
+    return 's' . substr(hash('sha256', 'acces|' . $role), 0, 10);
+}
+
+/** Valeur attendue du cookie : dérivée de la clé, donc changer la clé ferme tous les anciens accès. */
+function cookie_acces_valeur(string $role): string
+{
+    return hash_hmac('sha256', $role, cle_acces($role));
+}
+
+/** Donne l'accès à l'espace sur cet appareil pour un an (lien reçu, inscription ou connexion réussie). */
+function accorder_acces(string $role): void
+{
+    if (cle_acces($role) === '' || headers_sent()) {
+        return;
+    }
+    $_COOKIE[cookie_acces_nom($role)] = cookie_acces_valeur($role);
+    setcookie(cookie_acces_nom($role), cookie_acces_valeur($role), [
+        'expires'  => time() + 365 * 24 * 3600,
+        'path'     => BASE_URL === '' ? '/' : BASE_URL . '/',
+        'httponly' => true,
+        'samesite' => 'Lax',
+        'secure'   => !empty($_SERVER['HTTPS']) && $_SERVER['HTTPS'] !== 'off',
+    ]);
+}
+
+/**
+ * Vrai si le visiteur a accès à l'espace : connecté avec ce rôle, arrivé par le lien de l'espace
+ * (?acces=…) ou par le lien d'inscription, ou déjà venu avec l'un d'eux sur cet appareil (cookie).
+ */
+function acces_espace(string $role): bool
+{
+    $cle = cle_acces($role);
+    if ($cle === '') {
+        return false;
+    }
+    if ((utilisateur()['role'] ?? null) === $role) {
+        return true;
+    }
+    $donnee = $_GET['acces'] ?? null;
+    if ((is_string($donnee) && hash_equals($cle, $donnee)) || invitation_valide($role)) {
+        accorder_acces($role);
+        return true;
+    }
+    $cookie = $_COOKIE[cookie_acces_nom($role)] ?? null;
+    return is_string($cookie) && hash_equals(cookie_acces_valeur($role), $cookie);
+}
+
+/** Arrête la page avec « page introuvable » (404) si le visiteur n'a pas accès à l'espace. */
+function exiger_acces_espace(string $role): void
+{
+    if (!acces_espace($role)) {
+        page_introuvable();
+    }
+    // Arrivé par le lien : le cookie est posé, on retire la clé de la barre d'adresse (captures d'écran, historique)
+    if (isset($_GET['acces']) && ($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'GET' && !headers_sent()) {
+        header('Location: ' . strtok((string) ($_SERVER['REQUEST_URI'] ?? url()), '?'));
+        exit;
+    }
+}
+
+/**
+ * Réponse 404 neutre : même texte pour une page qui n'existe pas et pour une page d'un autre espace,
+ * pour qu'on ne puisse pas deviner ce qui existe.
+ */
+function page_introuvable(): never
+{
+    http_response_code(404);
+    $titre_page = 'Page introuvable';
+    $bandeau = ['titre' => 'Page introuvable', 'texte' => 'Un lien aujourd’hui, une force demain !'];
+    require __DIR__ . '/header.php';
+    echo '<section class="carte carte-etroite centre"><h2>Cette page n’existe pas</h2>'
+        . '<p class="petit">Vérifie le lien qu’on t’a transmis.</p></section>';
+    require __DIR__ . '/footer.php';
+    exit;
 }
 
 /** Clé secrète du lien d'inscription d'un rôle (INVITATION_DUT1 / INVITATION_PARRAIN dans config/db.php), '' si absente. */

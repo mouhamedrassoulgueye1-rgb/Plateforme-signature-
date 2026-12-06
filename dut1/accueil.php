@@ -6,6 +6,10 @@
 require_once __DIR__ . '/../includes/init.php';
 $moi = exiger_role('dut1');
 require_once __DIR__ . '/chambres.php';
+require_once __DIR__ . '/../includes/profil.php';
+
+// « Mes informations » : enregistrement puis retour ici si tout est bon
+$erreurs_profil = traiter_profil($pdo, 'dut1', $moi['id']);
 
 $nb_signatures  = nb_signatures_filleul($pdo, $moi['id']);
 $total_parrains = (int) $pdo->query('SELECT COUNT(*) FROM parrain WHERE statut_compte = \'actif\'')->fetchColumn();
@@ -76,6 +80,8 @@ require __DIR__ . '/../includes/header.php';
         <p>Aucun parrain ni Mame inscrit pour l’instant.</p>
     <?php endif; ?>
 </section>
+
+<?php afficher_profil($pdo, 'dut1', $moi['id'], $erreurs_profil); ?>
 
 <!-- Code QR : bibliothèque qrcodejs. Script court laissé ici faute de fichier JS dédié ; à déplacer dans assets/js/qrcode.js si le groupe l'exige. -->
 <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>

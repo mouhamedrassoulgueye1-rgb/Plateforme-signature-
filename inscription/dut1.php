@@ -4,6 +4,9 @@ require_once __DIR__ . '/fonctions_inscription.php';
 
 // Déjà connecté : direction la page d'accueil de son rôle
 if ($u = utilisateur()) {
+    if ($u['role'] !== 'dut1') {
+        page_introuvable(); // compte de l'autre espace : cette page « n'existe pas »
+    }
     rediriger(ROLES[$u['role']]['accueil']);
 }
 

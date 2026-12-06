@@ -17,7 +17,7 @@ $accueil_logo = $u ? ROLES[$u['role']]['accueil'] : ($espace_visite !== null ? '
 
 /** Liens de la barre du haut selon le rôle connecté (ou l'espace visité) : libellé => page. */
 const MENU_ENTETE = [
-    'visiteur'         => ['Connexion' => 'index.php'],
+    'visiteur'         => [],
     'visiteur_dut1'    => ['Espace DUT1' => 'espace/dut1.php', 'Connexion' => 'connexion/dut1.php'],
     'visiteur_parrain' => ['Espace parrain' => 'espace/parrain.php', 'Connexion' => 'connexion/parrain.php'],
     'dut1'     => ['Accueil' => 'dut1/accueil.php', 'Registre' => 'dut1/registre.php', 'Mes signatures' => 'dut1/signatures.php', 'Classement' => 'dut1/classement.php'],

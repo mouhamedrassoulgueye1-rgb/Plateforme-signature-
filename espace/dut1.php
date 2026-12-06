@@ -2,6 +2,9 @@
 // Équipes 1-2 : page d'accueil publique de l'espace DUT1 (créer un compte ou se connecter).
 require_once __DIR__ . '/../includes/init.php';
 
+// Espace caché : sans le lien de cet espace, la page « n'existe pas » (même pour un compte de l'autre espace)
+exiger_acces_espace('dut1');
+
 // Déjà connecté : direction la page d'accueil de son rôle
 if ($u = utilisateur()) {
     rediriger(ROLES[$u['role']]['accueil']);

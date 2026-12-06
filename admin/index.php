@@ -66,26 +66,34 @@ admin_debut('Tableau de bord', 'tableau');
 </p>
 
 <?php
-// Liens d'inscription à transmettre aux parrains et à la promo, qui les font suivre (clés INVITATION_* de config/db.php)
+// Liens à transmettre aux parrains et à la promo, qui les font suivre
+// (clés ACCES_* et INVITATION_* de config/db.php)
 $origine = (!empty($_SERVER['HTTPS']) && $_SERVER['HTTPS'] !== 'off' ? 'https' : 'http') . '://' . ($_SERVER['HTTP_HOST'] ?? 'localhost');
+$liens_admin = [
+    'Lien de l’espace (se connecter)' => ['lien_acces', 'ACCES_', 'espace caché pour tous'],
+    'Lien d’inscription (créer un compte)' => ['lien_invitation', 'INVITATION_', 'inscription fermée'],
+];
 ?>
 <section class="carte">
     <div class="admin-titre-section">
-        <h2>Liens d’inscription à transmettre</h2>
+        <h2>Liens à transmettre</h2>
     </div>
-    <p class="petit">La création de compte n’est possible qu’avec ces liens. Donne-les aux parrains et à la promo : ce sont eux qui les font suivre. Le lien DUT1 ne va qu’aux DUT1, le lien parrain qu’aux parrains, marraines et Mames.</p>
+    <p class="petit">Les espaces sont cachés : sans son lien, une page d’espace répond « page introuvable ». Donne ces liens aux parrains et à la promo, qui les font suivre. Les liens DUT1 ne vont qu’aux DUT1, les liens parrain qu’aux parrains, marraines et Mames.</p>
     <table class="tableau">
+        <thead><tr><th></th><th>DUT1</th><th>Parrain, marraine ou Mame</th></tr></thead>
         <tbody>
-        <?php foreach (['dut1' => 'DUT1', 'parrain' => 'Parrain, marraine ou Mame'] as $role => $libelle): $lien = lien_invitation($role); ?>
+        <?php foreach ($liens_admin as $titre_lien => [$fonction, $prefixe, $si_absent]): ?>
             <tr>
-                <th scope="row"><?= e($libelle) ?></th>
-                <td>
-                    <?php if ($lien === ''): ?>
-                        <span class="petit">Clé INVITATION_<?= e(strtoupper($role)) ?> absente de config/db.php : inscription fermée.</span>
-                    <?php else: ?>
-                        <input type="text" readonly value="<?= e($origine . $lien) ?>" onclick="this.select()" style="width:100%">
-                    <?php endif; ?>
-                </td>
+                <th scope="row"><?= e($titre_lien) ?></th>
+                <?php foreach (['dut1', 'parrain'] as $role): $lien = $fonction($role); ?>
+                    <td>
+                        <?php if ($lien === ''): ?>
+                            <span class="petit">Clé <?= e($prefixe . strtoupper($role)) ?> absente de config/db.php : <?= e($si_absent) ?>.</span>
+                        <?php else: ?>
+                            <input type="text" readonly value="<?= e($origine . $lien) ?>" onclick="this.select()" style="width:100%">
+                        <?php endif; ?>
+                    </td>
+                <?php endforeach; ?>
             </tr>
         <?php endforeach; ?>
         </tbody>

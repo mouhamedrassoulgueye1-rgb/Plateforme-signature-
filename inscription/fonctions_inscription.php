@@ -16,12 +16,15 @@ const REGEX_NOM_PERSONNE = "/^\p{L}[\p{L}\p{M} '.-]*$/u";
  * Inscription sur invitation seulement : sans le lien transmis par un parrain ou la promo (?cle=…),
  * la page explique comment l'obtenir et s'arrête (code 403), formulaire compris.
  * Elle ne parle que de l'espace demandé, jamais de l'autre.
+ * Sans même le lien de l'espace, elle « n'existe pas » (404), comme une adresse inventée.
  */
 function exiger_invitation(string $role): void
 {
     if (invitation_valide($role)) {
+        accorder_acces($role); // le futur inscrit pourra revenir sur la connexion de son espace
         return;
     }
+    exiger_acces_espace($role);
     http_response_code(403);
     $titre_page = 'Inscription sur invitation';
     $bandeau = ['titre' => 'Inscription sur invitation', 'texte' => 'Un lien aujourd’hui, une force demain !'];

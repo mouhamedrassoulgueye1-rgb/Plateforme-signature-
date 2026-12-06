@@ -107,6 +107,14 @@ h1, h2, h3 { line-height: 1.2; margin: 0 0 var(--espace); color: var(--couleur-p
 .btn-secondaire { background: #fff; color: var(--couleur-principale); border: 1.5px solid var(--couleur-principale); box-shadow: none; }
 .btn-secondaire:hover { background: var(--couleur-glace); box-shadow: none; }
 .btn-danger { background: linear-gradient(105deg, #d23b3b, #b01f1f); box-shadow: 0 8px 18px rgba(198, 40, 40, .18); }
+/* « Mes informations » (includes/profil.php), en bas des pages d'accueil DUT1 et parrain */
+.profil summary { cursor: pointer; list-style: none; }
+.profil summary::-webkit-details-marker { display: none; }
+.profil summary h2 { display: inline; }
+.profil summary::after { content: " ▾"; color: var(--couleur-principale); }
+.profil details[open] summary::after { content: " ▴"; }
+.profil h3 { margin-top: 28px; }
+.profil-photo { display: flex; align-items: center; gap: 14px; flex-wrap: wrap; }
 .groupe-boutons { display: flex; flex-wrap: wrap; gap: 12px; justify-content: center; margin: var(--espace) 0; }
 .attente { width: 16px; height: 16px; border: 2px solid rgba(255, 255, 255, .4); border-top-color: #fff; border-radius: 50%; animation: tourne .7s linear infinite; display: none; }
 .btn[disabled] .attente { display: block; }
