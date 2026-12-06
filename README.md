@@ -27,8 +27,7 @@ Stack : HTML, CSS, JavaScript, PHP, MySQL.
 | `includes/header.php`, `includes/footer.php` | En-tête (menu selon le rôle), bandeau et pied de page : la maquette unique du site | Commun |
 | `assets/css/style.css`, `assets/js/main.js` | Style et script communs | Commun |
 | `sql/signature2027.sql` | Création de la base | Commun |
-| `espace/dut1.php`, `espace/parrain.php` | Accueil public de chaque espace (boutons « Créer un compte » / « Se connecter ») | **Équipes 1-2** |
-| `assets/css/espace.css`, `assets/js/espace.js`, `assets/img/esp.jpg` | Style, animation et photo des pages `espace/` | **Équipes 1-2** |
+| `assets/css/espace.css`, `assets/js/espace.js`, `assets/img/esp.jpg` | Style, animation et photo des anciennes pages `espace/` (supprimées, plus utilisés) | **Équipes 1-2** |
 | `inscription/dut1.php` | Inscription DUT1 | **Équipe 1** |
 | `inscription/parrain.php` | Inscription parrains, marraines, Mames | **Équipe 1** |
 | `inscription/fonctions_inscription.php` | Traitement commun aux deux inscriptions (validation, photo, enregistrement) | **Équipe 1** |
