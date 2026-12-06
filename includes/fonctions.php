@@ -35,23 +35,34 @@ function url(string $chemin = ''): string
 }
 
 // ---------------------------------------------------------------------------------------------
-// Création de compte sur invitation : le lien d'inscription est envoyé par WhatsApp
+// Création de compte sur invitation : le lien d'inscription est transmis de personne à personne
 // ---------------------------------------------------------------------------------------------
 
-/** Numéro WhatsApp qui envoie les liens de création de compte (indicatif Sénégal 221). */
-const WHATSAPP_NUMERO = '221785937229';
-const WHATSAPP_NUMERO_AFFICHE = '78 593 72 29';
-
-/** Message WhatsApp prérempli selon ce que l'on est réellement. */
-const WHATSAPP_DEMANDES = [
-    'dut1'    => 'Bonjour, je suis DUT1 et je voudrais le lien de création de compte du site Signature 2027.',
-    'parrain' => 'Bonjour, je suis parrain / marraine / Mame et je voudrais le lien de création de compte du site Signature 2027.',
+/**
+ * Comment obtenir son lien d'inscription, selon l'espace (null : page commune, sans rôle).
+ * Aucun numéro ni lien : on s'adresse à quelqu'un qu'on connaît déjà.
+ */
+const DEMANDE_LIEN_INSCRIPTION = [
+    'dut1'    => 'Pour créer ton compte, approche un de tes parrains ou ta promo pour qu’il t’envoie le lien d’inscription.',
+    'parrain' => 'Pour créer ton compte, approche ta promo pour qu’elle t’envoie le lien d’inscription.',
+    ''        => 'Pour créer ton compte, approche un de tes parrains ou ta promo pour qu’il t’envoie le lien d’inscription.',
 ];
 
-/** Lien wa.me qui ouvre WhatsApp avec la demande de lien d'inscription du rôle. */
-function lien_demande_inscription(string $role): string
+/** Phrase « comment obtenir son lien d'inscription » de l'espace. */
+function texte_demande_lien(?string $role): string
 {
-    return 'https://wa.me/' . WHATSAPP_NUMERO . '?text=' . rawurlencode(WHATSAPP_DEMANDES[$role]);
+    return DEMANDE_LIEN_INSCRIPTION[$role ?? ''] ?? DEMANDE_LIEN_INSCRIPTION[''];
+}
+
+/**
+ * Espace d'une page publique d'après son adresse : 'dut1' pour espace/dut1.php, connexion/dut1.php,
+ * inscription/dut1.php ; 'parrain' pour leurs équivalents ; null pour une page commune (index.php).
+ * Sert à ne jamais montrer l'autre espace dans le menu, le logo ou les textes.
+ */
+function espace_de_la_page(): ?string
+{
+    $script = (string) ($_SERVER['SCRIPT_NAME'] ?? '');
+    return preg_match('#/(?:espace|connexion|inscription)/(dut1|parrain)\.php$#', $script, $m) ? $m[1] : null;
 }
 
 /** Clé secrète du lien d'inscription d'un rôle (INVITATION_DUT1 / INVITATION_PARRAIN dans config/db.php), '' si absente. */
@@ -61,7 +72,7 @@ function cle_invitation(string $role): string
     return defined($constante) ? (string) constant($constante) : '';
 }
 
-/** Chemin du lien d'inscription à envoyer par WhatsApp (sans le domaine), '' si la clé n'est pas configurée. */
+/** Chemin du lien d'inscription à transmettre (sans le domaine), '' si la clé n'est pas configurée. */
 function lien_invitation(string $role): string
 {
     $cle = cle_invitation($role);

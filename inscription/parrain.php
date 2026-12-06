@@ -7,7 +7,7 @@ if ($u = utilisateur()) {
     rediriger(ROLES[$u['role']]['accueil']);
 }
 
-// Création de compte uniquement avec le lien reçu par WhatsApp
+// Création de compte uniquement avec le lien transmis par la promo
 exiger_invitation('parrain');
 
 $erreurs = [];

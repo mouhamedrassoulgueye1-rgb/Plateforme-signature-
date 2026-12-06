@@ -66,14 +66,14 @@ admin_debut('Tableau de bord', 'tableau');
 </p>
 
 <?php
-// Liens d'inscription à envoyer par WhatsApp (clés INVITATION_* de config/db.php)
+// Liens d'inscription à transmettre aux parrains et à la promo, qui les font suivre (clés INVITATION_* de config/db.php)
 $origine = (!empty($_SERVER['HTTPS']) && $_SERVER['HTTPS'] !== 'off' ? 'https' : 'http') . '://' . ($_SERVER['HTTP_HOST'] ?? 'localhost');
 ?>
 <section class="carte">
     <div class="admin-titre-section">
-        <h2>Liens d’inscription à envoyer sur WhatsApp</h2>
+        <h2>Liens d’inscription à transmettre</h2>
     </div>
-    <p class="petit">La création de compte n’est possible qu’avec ces liens. Envoie à chacun le lien de ce qu’il est réellement.</p>
+    <p class="petit">La création de compte n’est possible qu’avec ces liens. Donne-les aux parrains et à la promo : ce sont eux qui les font suivre. Le lien DUT1 ne va qu’aux DUT1, le lien parrain qu’aux parrains, marraines et Mames.</p>
     <table class="tableau">
         <tbody>
         <?php foreach (['dut1' => 'DUT1', 'parrain' => 'Parrain, marraine ou Mame'] as $role => $libelle): $lien = lien_invitation($role); ?>

@@ -10,9 +10,16 @@
  */
 $u = utilisateur();
 
-/** Liens de la barre du haut selon le rôle connecté : libellé => page. */
+// Visiteur : les espaces DUT1 et parrain sont isolés, une page ne montre jamais l'autre espace
+$espace_visite = $u ? null : espace_de_la_page();
+$cle_menu = $u['role'] ?? ($espace_visite !== null ? 'visiteur_' . $espace_visite : 'visiteur');
+$accueil_logo = $u ? ROLES[$u['role']]['accueil'] : ($espace_visite !== null ? 'espace/' . $espace_visite . '.php' : 'index.php');
+
+/** Liens de la barre du haut selon le rôle connecté (ou l'espace visité) : libellé => page. */
 const MENU_ENTETE = [
-    'visiteur' => ['Accueil' => 'index.php', 'Espace DUT1' => 'espace/dut1.php', 'Espace parrain' => 'espace/parrain.php'],
+    'visiteur'         => ['Connexion' => 'index.php'],
+    'visiteur_dut1'    => ['Espace DUT1' => 'espace/dut1.php', 'Connexion' => 'connexion/dut1.php'],
+    'visiteur_parrain' => ['Espace parrain' => 'espace/parrain.php', 'Connexion' => 'connexion/parrain.php'],
     'dut1'     => ['Accueil' => 'dut1/accueil.php', 'Registre' => 'dut1/registre.php', 'Mes signatures' => 'dut1/signatures.php', 'Classement' => 'dut1/classement.php'],
     'parrain'  => ['Accueil' => 'parrain/accueil.php', 'Scanner' => 'parrain/scanner.php', 'Mes signatures' => 'parrain/signatures.php'],
     'admin'    => ['Tableau de bord' => 'admin/index.php'],
@@ -47,12 +54,12 @@ $page_actuelle = $_SERVER['SCRIPT_NAME'] ?? '';
 </svg>
 
 <header class="entete">
-    <a class="entete-logo" href="<?= e(url($u ? ROLES[$u['role']]['accueil'] : 'index.php')) ?>" aria-label="Site Signature 2027 - accueil">
+    <a class="entete-logo" href="<?= e(url($accueil_logo)) ?>" aria-label="Site Signature 2027 - accueil">
         <svg aria-hidden="true"><use href="#logo"/></svg>
         <b>SITE SIGNATURE <span>2027</span></b>
     </a>
     <nav class="entete-nav" aria-label="Navigation principale">
-        <?php foreach (MENU_ENTETE[$u['role'] ?? 'visiteur'] as $libelle => $page): ?>
+        <?php foreach (MENU_ENTETE[$cle_menu] as $libelle => $page): ?>
             <a href="<?= e(url($page)) ?>" <?= $page_actuelle === url($page) ? 'aria-current="page"' : '' ?>><?= e($libelle) ?></a>
         <?php endforeach; ?>
         <?php if ($u): ?>

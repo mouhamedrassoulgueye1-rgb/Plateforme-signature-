@@ -60,7 +60,8 @@ function traiter_connexion(PDO $pdo, string|array $roles): string
 
 /**
  * Carte du formulaire de connexion (identique pour les deux rôles, sous le bandeau de la page).
- * $role null (page d'accueil) : pas de lien d'inscription, la création de compte passe par WhatsApp.
+ * $role null : page d'accueil commune, sans rien qui renvoie vers un espace.
+ * Aucun lien d'inscription : on obtient le sien auprès d'un parrain ou de sa promo (texte_demande_lien()).
  */
 function afficher_formulaire_connexion(?string $role, string $erreur): void
 {
@@ -89,9 +90,7 @@ function afficher_formulaire_connexion(?string $role, string $erreur): void
                 <span id="connexion-bouton-texte">Se connecter</span>
             </button>
         </form>
-        <?php if ($role !== null): ?>
-        <p class="petit centre">Pas encore de compte ? <a target="_blank" rel="noopener" href="<?= e(lien_demande_inscription($role)) ?>">Demande ton lien d’inscription sur WhatsApp</a></p>
-        <?php endif; ?>
+        <p class="petit centre"><strong>Pas encore de compte ?</strong> <?= e(texte_demande_lien($role)) ?></p>
     </section>
     <?php
 }

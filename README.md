@@ -17,7 +17,7 @@ Stack : HTML, CSS, JavaScript, PHP, MySQL.
 
 | Fichier | Rôle | Équipe |
 |---|---|---|
-| `index.php` | Page d'entrée : connexion (DUT1 ou parrain) et demande du lien d'inscription sur WhatsApp | Commun |
+| `index.php` | Page d'entrée neutre : connexion unique, sans lien vers l'espace DUT1 ni l'espace parrain | Commun |
 | `config/db.example.php` | Modèle de configuration (base, `BASE_URL`) | Commun |
 | `includes/init.php` | Démarrage de chaque page : session, `$pdo`, fonctions | Commun |
 | `includes/fonctions.php` | Échappement, redirection, messages, CSRF, validations, photos | Commun |
