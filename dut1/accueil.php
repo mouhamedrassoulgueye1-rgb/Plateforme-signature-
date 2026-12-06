@@ -66,7 +66,7 @@ require __DIR__ . '/../includes/header.php';
                 <li class="signataire-ligne">
                     <?= html_avatar($r) ?>
                     <strong><?= e($r['prenom'] . ' ' . $r['nom']) ?></strong>
-                    <small><?= e(libelle_type_parrain($r['type_parrain']) . ' · ' . analyser_chambre($r['chambre'])['affiche']) ?></small>
+                    <small><?= e(libelle_type($r['type_parrain']) . ' · ' . analyser_chambre($r['chambre'])['affiche']) ?></small>
                     — <?= $r['a_signe'] ? 'A signé' : 'Pas encore signé' ?>
                 </li>
             <?php endforeach; ?>

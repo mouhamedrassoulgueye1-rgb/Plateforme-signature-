@@ -179,6 +179,20 @@ function lien_whatsapp(string $telephone): string
 }
 
 // ---------------------------------------------------------------------------------------------
+// Affichage commun
+// ---------------------------------------------------------------------------------------------
+
+/** Photo de la personne (colonne « photo ») ou, à défaut, ses initiales. */
+function html_avatar(array $personne, int $taille = 44): string
+{
+    if (!empty($personne['photo'])) {
+        return '<img class="avatar-signataire" width="' . $taille . '" height="' . $taille . '" src="' . e(url($personne['photo'])) . '" alt="">';
+    }
+    $initiales = mb_strtoupper(mb_substr((string) ($personne['prenom'] ?? ''), 0, 1) . mb_substr((string) ($personne['nom'] ?? ''), 0, 1));
+    return '<strong class="avatar-signataire avatar-signataire-initiales" aria-hidden="true">' . e($initiales) . '</strong>';
+}
+
+// ---------------------------------------------------------------------------------------------
 // Photos de profil
 // ---------------------------------------------------------------------------------------------
 

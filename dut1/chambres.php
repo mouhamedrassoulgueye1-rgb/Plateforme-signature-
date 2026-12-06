@@ -10,6 +10,7 @@
 // =============================================================================
 // Pour modifier les étages : changer les plages (inclusives, sans chevauchement,
 // nom d'étage non numérique, virgule après CHAQUE ligne).
+// Pavillons autorisés : A, B, C et G uniquement.
 const PAVILLONS = ['A', 'B', 'C', 'G'];
 
 const ETAGES = [
@@ -72,6 +73,17 @@ function analyser_chambre(?string $texte): array
             }
         }
     }
+    // Fallback heuristique (convention non confirmée) : pour un numéro à 3 chiffres (ex. B301),
+    // on déduit l'étage depuis la centaine quand aucune plage configurée ne correspond.
+    // Les plages configurées ci-dessus restent prioritaires.
+    if ($etage === ETAGE_AUCUN || $etage === ETAGE_INCONNU) {
+        if ($chambre >= 100) {
+            $niveau = intdiv($chambre, 100);
+            $etage = $niveau === 0 ? 'Rez-de-chaussée' : 'Étage ' . $niveau;
+        } elseif (!empty(ETAGES[$pavillon])) {
+            $etage = ETAGE_INCONNU;
+        }
+    }
 
     return ['valide' => true, 'pavillon' => $pavillon, 'chambre' => $chambre,
             'etage' => $etage, 'affiche' => $chambre . $pavillon];
@@ -118,25 +130,19 @@ if (!function_exists('formater_date')) {
     }
 }
 
-/** « Mame1 » → « Mame 1 » (les autres types restent tels quels). */
+/** Libellé affiché d'un type de parrain (délégué au libellé commun/admin). */
 if (!function_exists('libelle_type_parrain')) {
     function libelle_type_parrain(string $type): string
     {
-        return preg_replace('/^(Mame)(\d)$/', '$1 $2', $type);
+        if (function_exists('libelle_type') && isset($GLOBALS['pdo']) && $GLOBALS['pdo'] instanceof PDO) {
+            return libelle_type($type);
+        }
+        // Fallback local (sans DB) : « Mame1 » → « Mame 1 ».
+        return (string) preg_replace('/^(Mame)(\d)$/', '$1 $2', $type);
     }
 }
 
-/** Photo de la personne (colonne « photo ») ou, à défaut, ses initiales. */
-if (!function_exists('html_avatar')) {
-    function html_avatar(array $personne, int $taille = 44): string
-    {
-        if (!empty($personne['photo'])) {
-            return '<img class="avatar-signataire" width="' . $taille . '" height="' . $taille . '" src="' . e(url($personne['photo'])) . '" alt="">';
-        }
-        $initiales = mb_strtoupper(mb_substr((string) $personne['prenom'], 0, 1) . mb_substr((string) $personne['nom'], 0, 1));
-        return '<strong class="avatar-signataire avatar-signataire-initiales" aria-hidden="true">' . e($initiales) . '</strong>';
-    }
-}
+/** html_avatar() est fournie par includes/fonctions.php (commun). */
 
 /** Neutralise les cellules CSV qui commencent par = + - @ (injection de formule Excel). */
 if (!function_exists('securiser_cellule_csv')) {
