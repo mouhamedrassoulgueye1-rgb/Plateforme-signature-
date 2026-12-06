@@ -10,16 +10,15 @@
  */
 $u = utilisateur();
 
-// Visiteur : les espaces DUT1 et parrain sont isolés, une page ne montre jamais l'autre espace
+// Visiteur : aucun menu (connexion et inscription sont des pages isolées). Le logo ramène à la
+// connexion de l'espace visité, jamais à l'autre espace.
 $espace_visite = $u ? null : espace_de_la_page();
-$cle_menu = $u['role'] ?? ($espace_visite !== null ? 'visiteur_' . $espace_visite : 'visiteur');
-$accueil_logo = $u ? ROLES[$u['role']]['accueil'] : ($espace_visite !== null ? 'espace/' . $espace_visite . '.php' : 'index.php');
+$cle_menu = $u['role'] ?? 'visiteur';
+$accueil_logo = $u ? ROLES[$u['role']]['accueil'] : ($espace_visite !== null ? ROLES[$espace_visite]['connexion'] : 'index.php');
 
-/** Liens de la barre du haut selon le rôle connecté (ou l'espace visité) : libellé => page. */
+/** Liens de la barre du haut selon le rôle connecté : libellé => page. */
 const MENU_ENTETE = [
-    'visiteur'         => [],
-    'visiteur_dut1'    => ['Espace DUT1' => 'espace/dut1.php', 'Connexion' => 'connexion/dut1.php'],
-    'visiteur_parrain' => ['Espace parrain' => 'espace/parrain.php', 'Connexion' => 'connexion/parrain.php'],
+    'visiteur' => [],
     'dut1'     => ['Accueil' => 'dut1/accueil.php', 'Registre' => 'dut1/registre.php', 'Mes signatures' => 'dut1/signatures.php', 'Classement' => 'dut1/classement.php'],
     'parrain'  => ['Accueil' => 'parrain/accueil.php', 'Scanner' => 'parrain/scanner.php', 'Mes signatures' => 'parrain/signatures.php'],
     'admin'    => ['Tableau de bord' => 'admin/index.php'],

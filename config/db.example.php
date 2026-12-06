@@ -18,7 +18,7 @@ define('BASE_URL', '/signature2027');
 define('INVITATION_DUT1', 'a-remplacer');
 define('INVITATION_PARRAIN', 'a-remplacer');
 
-// Clés secrètes des liens d'espace (espace/dut1.php?acces=…). Sans elles, l'espace « n'existe pas » (404).
+// Clés secrètes des liens d'espace (connexion/dut1.php?acces=…). Sans elles, l'espace « n'existe pas » (404).
 // Valeurs longues et aléatoires, différentes des clés d'inscription.
 define('ACCES_DUT1', 'a-remplacer');
 define('ACCES_PARRAIN', 'a-remplacer');

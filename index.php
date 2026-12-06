@@ -10,7 +10,7 @@ if ($u = utilisateur()) {
 // Si cet appareil connaît déjà un seul espace (lien reçu ou connexion passée), on y va directement.
 $espaces_connus = array_values(array_filter(['dut1', 'parrain'], 'acces_espace'));
 if (count($espaces_connus) === 1) {
-    rediriger('espace/' . $espaces_connus[0] . '.php');
+    rediriger(ROLES[$espaces_connus[0]]['connexion']);
 }
 
 $titre_page = 'Bienvenue';

@@ -55,7 +55,7 @@ function texte_demande_lien(?string $role): string
 }
 
 /**
- * Espace d'une page publique d'après son adresse : 'dut1' pour espace/dut1.php, connexion/dut1.php,
+ * Espace d'une page publique d'après son adresse : 'dut1' pour connexion/dut1.php,
  * inscription/dut1.php ; 'parrain' pour leurs équivalents ; null pour une page commune (index.php)
  * ou pour un espace auquel le visiteur n'a pas accès (il ne doit même pas en voir le nom).
  * Sert à ne jamais montrer l'autre espace dans le menu, le logo ou les textes.
@@ -63,14 +63,14 @@ function texte_demande_lien(?string $role): string
 function espace_de_la_page(): ?string
 {
     $script = (string) ($_SERVER['SCRIPT_NAME'] ?? '');
-    if (!preg_match('#/(?:espace|connexion|inscription)/(dut1|parrain)\.php$#', $script, $m)) {
+    if (!preg_match('#/(?:connexion|inscription)/(dut1|parrain)\.php$#', $script, $m)) {
         return null;
     }
     return acces_espace($m[1]) ? $m[1] : null;
 }
 
 // ---------------------------------------------------------------------------------------------
-// Espaces cachés : les pages publiques d'un espace (accueil, connexion, inscription) n'existent
+// Espaces cachés : les pages publiques d'un espace (connexion, inscription) n'existent
 // que pour qui a reçu le lien de cet espace. Sans lui, elles répondent « page introuvable » (404) :
 // deviner l'adresse de l'autre espace ne mène nulle part.
 // ---------------------------------------------------------------------------------------------
@@ -86,7 +86,7 @@ function cle_acces(string $role): string
 function lien_acces(string $role): string
 {
     $cle = cle_acces($role);
-    return $cle === '' ? '' : url('espace/' . $role . '.php?acces=' . rawurlencode($cle));
+    return $cle === '' ? '' : url(ROLES[$role]['connexion'] . '?acces=' . rawurlencode($cle));
 }
 
 /** Nom du cookie d'accès d'un espace : opaque, il ne dit pas de quel espace il s'agit. */
