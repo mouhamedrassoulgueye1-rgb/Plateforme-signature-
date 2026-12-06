@@ -65,6 +65,33 @@ admin_debut('Tableau de bord', 'tableau');
     <a class="<?= $nb_suspendus > 0 ? 'admin-resume-alerte' : '' ?>" href="<?= e(url('admin/utilisateurs.php?statut=suspendu')) ?>"><strong><?= e($nb_suspendus) ?></strong> compte<?= $nb_suspendus > 1 ? 's' : '' ?> suspendu<?= $nb_suspendus > 1 ? 's' : '' ?></a>
 </p>
 
+<?php
+// Liens d'inscription à envoyer par WhatsApp (clés INVITATION_* de config/db.php)
+$origine = (!empty($_SERVER['HTTPS']) && $_SERVER['HTTPS'] !== 'off' ? 'https' : 'http') . '://' . ($_SERVER['HTTP_HOST'] ?? 'localhost');
+?>
+<section class="carte">
+    <div class="admin-titre-section">
+        <h2>Liens d’inscription à envoyer sur WhatsApp</h2>
+    </div>
+    <p class="petit">La création de compte n’est possible qu’avec ces liens. Envoie à chacun le lien de ce qu’il est réellement.</p>
+    <table class="tableau">
+        <tbody>
+        <?php foreach (['dut1' => 'DUT1', 'parrain' => 'Parrain, marraine ou Mame'] as $role => $libelle): $lien = lien_invitation($role); ?>
+            <tr>
+                <th scope="row"><?= e($libelle) ?></th>
+                <td>
+                    <?php if ($lien === ''): ?>
+                        <span class="petit">Clé INVITATION_<?= e(strtoupper($role)) ?> absente de config/db.php : inscription fermée.</span>
+                    <?php else: ?>
+                        <input type="text" readonly value="<?= e($origine . $lien) ?>" onclick="this.select()" style="width:100%">
+                    <?php endif; ?>
+                </td>
+            </tr>
+        <?php endforeach; ?>
+        </tbody>
+    </table>
+</section>
+
 <div class="admin-colonnes">
     <section class="carte">
         <div class="admin-titre-section">

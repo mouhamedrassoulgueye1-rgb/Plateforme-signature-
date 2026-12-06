@@ -34,6 +34,58 @@ function url(string $chemin = ''): string
     return BASE_URL . '/' . ltrim($chemin, '/');
 }
 
+// ---------------------------------------------------------------------------------------------
+// Création de compte sur invitation : le lien d'inscription est envoyé par WhatsApp
+// ---------------------------------------------------------------------------------------------
+
+/** Numéro WhatsApp qui envoie les liens de création de compte (indicatif Sénégal 221). */
+const WHATSAPP_NUMERO = '221785937229';
+const WHATSAPP_NUMERO_AFFICHE = '78 593 72 29';
+
+/** Message WhatsApp prérempli selon ce que l'on est réellement. */
+const WHATSAPP_DEMANDES = [
+    'dut1'    => 'Bonjour, je suis DUT1 et je voudrais le lien de création de compte du site Signature 2027.',
+    'parrain' => 'Bonjour, je suis parrain / marraine / Mame et je voudrais le lien de création de compte du site Signature 2027.',
+];
+
+/** Lien wa.me qui ouvre WhatsApp avec la demande de lien d'inscription du rôle. */
+function lien_demande_inscription(string $role): string
+{
+    return 'https://wa.me/' . WHATSAPP_NUMERO . '?text=' . rawurlencode(WHATSAPP_DEMANDES[$role]);
+}
+
+/** Clé secrète du lien d'inscription d'un rôle (INVITATION_DUT1 / INVITATION_PARRAIN dans config/db.php), '' si absente. */
+function cle_invitation(string $role): string
+{
+    $constante = 'INVITATION_' . strtoupper($role);
+    return defined($constante) ? (string) constant($constante) : '';
+}
+
+/** Chemin du lien d'inscription à envoyer par WhatsApp (sans le domaine), '' si la clé n'est pas configurée. */
+function lien_invitation(string $role): string
+{
+    $cle = cle_invitation($role);
+    return $cle === '' ? '' : url('inscription/' . $role . '.php?cle=' . rawurlencode($cle));
+}
+
+/**
+ * Vrai si le visiteur est arrivé par le lien d'inscription du rôle (?cle=… correct).
+ * La clé est gardée en session pour que l'envoi du formulaire passe aussi.
+ */
+function invitation_valide(string $role): bool
+{
+    $cle = cle_invitation($role);
+    if ($cle === '') {
+        return false;
+    }
+    $donnee = $_GET['cle'] ?? ($_SESSION['invitation'][$role] ?? '');
+    if (is_string($donnee) && hash_equals($cle, $donnee)) {
+        $_SESSION['invitation'][$role] = $donnee;
+        return true;
+    }
+    return false;
+}
+
 /** Redirige vers une page du site puis arrête le script : rediriger('dut1/accueil.php'). */
 function rediriger(string $chemin): void
 {

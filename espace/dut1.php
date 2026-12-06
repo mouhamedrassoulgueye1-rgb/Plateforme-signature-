@@ -30,7 +30,7 @@ require __DIR__ . '/../includes/header.php';
 <!-- ============ BOUTONS ============ -->
 <div class="espace-actions">
   <div class="espace-actions-ligne">
-    <a class="espace-action espace-action-inscription" href="<?= e(url('inscription/dut1.php')) ?>">
+    <a class="espace-action espace-action-inscription" target="_blank" rel="noopener" href="<?= e(lien_demande_inscription('dut1')) ?>" title="Demande ton lien d’inscription sur WhatsApp">
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="9" cy="8" r="4"/><path d="M2 21c0-4 3.2-6 7-6s7 2 7 6M19 8v6M16 11h6"/></svg>
       Créer un compte
     </a>

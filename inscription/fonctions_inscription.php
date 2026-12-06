@@ -13,6 +13,37 @@
 const REGEX_NOM_PERSONNE = "/^\p{L}[\p{L}\p{M} '.-]*$/u";
 
 /**
+ * Inscription sur invitation seulement : sans le lien reçu par WhatsApp (?cle=…), la page affiche
+ * comment demander ce lien et s'arrête (code 403), formulaire compris.
+ */
+function exiger_invitation(string $role): void
+{
+    if (invitation_valide($role)) {
+        return;
+    }
+    http_response_code(403);
+    $titre_page = 'Inscription sur invitation';
+    $bandeau = ['titre' => 'Inscription sur invitation', 'texte' => 'Un lien aujourd’hui, une force demain !'];
+    require __DIR__ . '/../includes/header.php';
+    ?>
+    <section class="carte carte-etroite centre">
+        <h2>Il te faut ton lien d’inscription</h2>
+        <p class="petit">
+            La création de compte se fait uniquement avec le lien personnel envoyé par WhatsApp.
+            Envoie un message au <strong><?= e(WHATSAPP_NUMERO_AFFICHE) ?></strong> en précisant ce que tu es réellement.
+        </p>
+        <div class="groupe-boutons">
+            <a class="btn" target="_blank" rel="noopener" href="<?= e(lien_demande_inscription('dut1')) ?>">Je suis DUT1</a>
+            <a class="btn btn-secondaire" target="_blank" rel="noopener" href="<?= e(lien_demande_inscription('parrain')) ?>">Je suis parrain, marraine ou Mame</a>
+        </div>
+        <p class="petit"><a href="<?= e(url()) ?>">Retour à la connexion</a></p>
+    </section>
+    <?php
+    require __DIR__ . '/../includes/footer.php';
+    exit;
+}
+
+/**
  * Traite le formulaire d'inscription d'un rôle ('dut1' ou 'parrain').
  * Si tout est bon : crée le compte, puis redirige vers la page de connexion du rôle.
  * Sinon : renvoie les erreurs par champ (['telephone' => 'Numéro invalide…', …]).

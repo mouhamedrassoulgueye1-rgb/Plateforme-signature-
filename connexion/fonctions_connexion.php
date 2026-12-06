@@ -12,12 +12,14 @@ const CONNEXION_ESSAIS_MAX = 5;    // tentatives ratées autorisées...
 const CONNEXION_BLOCAGE    = 60;   // ...avant un blocage de 60 secondes (compteur dans la session du navigateur)
 
 /**
- * Traite le formulaire de connexion d'un rôle ('dut1' ou 'parrain').
+ * Traite le formulaire de connexion d'un rôle ('dut1' ou 'parrain'), ou de plusieurs rôles
+ * (page d'accueil : ['dut1', 'parrain'], essayés dans l'ordre).
  * Si tout est bon : ouvre la session et redirige vers l'accueil du rôle (ROLES).
  * Sinon : renvoie le message d'erreur à afficher sous le formulaire.
  */
-function traiter_connexion(PDO $pdo, string $role): string
+function traiter_connexion(PDO $pdo, string|array $roles): string
 {
+    $roles = (array) $roles;
     verifier_csrf();
     $nom_utilisateur = normaliser_nom_utilisateur((string) ($_POST['nom_utilisateur'] ?? ''));
     $mot_de_passe = (string) ($_POST['mot_de_passe'] ?? '');
@@ -37,7 +39,13 @@ function traiter_connexion(PDO $pdo, string $role): string
     }
 
     // Message identique que le compte existe ou non (et pour un compte suspendu)
-    $compte = verifier_identifiants($pdo, $role, $nom_utilisateur, $mot_de_passe);
+    $compte = null;
+    foreach ($roles as $role) {
+        $compte = verifier_identifiants($pdo, $role, $nom_utilisateur, $mot_de_passe);
+        if ($compte !== null) {
+            break;
+        }
+    }
     if ($compte === null) {
         $echecs['n']++;
         $_SESSION['echecs_connexion'] = $echecs;
@@ -50,8 +58,11 @@ function traiter_connexion(PDO $pdo, string $role): string
     return '';
 }
 
-/** Carte du formulaire de connexion (identique pour les deux rôles, sous le bandeau de la page). */
-function afficher_formulaire_connexion(string $role, string $erreur): void
+/**
+ * Carte du formulaire de connexion (identique pour les deux rôles, sous le bandeau de la page).
+ * $role null (page d'accueil) : pas de lien d'inscription, la création de compte passe par WhatsApp.
+ */
+function afficher_formulaire_connexion(?string $role, string $erreur): void
 {
     $invalide = $erreur !== '' ? 'true' : 'false';
     ?>
@@ -78,7 +89,9 @@ function afficher_formulaire_connexion(string $role, string $erreur): void
                 <span id="connexion-bouton-texte">Se connecter</span>
             </button>
         </form>
-        <p class="petit centre">Pas encore de compte ? <a href="<?= e(url('inscription/' . $role . '.php')) ?>">Crée ton compte</a></p>
+        <?php if ($role !== null): ?>
+        <p class="petit centre">Pas encore de compte ? <a target="_blank" rel="noopener" href="<?= e(lien_demande_inscription($role)) ?>">Demande ton lien d’inscription sur WhatsApp</a></p>
+        <?php endif; ?>
     </section>
     <?php
 }

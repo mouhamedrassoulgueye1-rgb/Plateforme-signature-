@@ -7,6 +7,9 @@ if ($u = utilisateur()) {
     rediriger(ROLES[$u['role']]['accueil']);
 }
 
+// Création de compte uniquement avec le lien reçu par WhatsApp
+exiger_invitation('parrain');
+
 $erreurs = [];
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     $erreurs = traiter_inscription($pdo, 'parrain');

@@ -11,3 +11,9 @@ define('DB_MOT_DE_PASSE', '');
 
 // Adresse du site, sans « / » final. En local avec XAMPP : '/signature2027'. En production : ''.
 define('BASE_URL', '/signature2027');
+
+// Clés secrètes des liens d'inscription envoyés par WhatsApp (inscription/dut1.php?cle=…).
+// Mets des valeurs longues et aléatoires, par exemple : php -r "echo bin2hex(random_bytes(12));"
+// Sans ces clés, personne ne peut créer de compte (l'admin peut toujours en créer).
+define('INVITATION_DUT1', 'a-remplacer');
+define('INVITATION_PARRAIN', 'a-remplacer');
