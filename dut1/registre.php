@@ -95,7 +95,7 @@ require __DIR__ . '/../includes/header.php';
                     <input type="checkbox" disabled<?= $r['a_signe'] ? ' checked' : '' ?> aria-label="<?= $r['a_signe'] ? 'A signé' : 'Pas encore signé' ?>">
                     <?= html_avatar($r) ?>
                     <strong><?= e($r['prenom'] . ' ' . $r['nom']) ?></strong>
-                    <small><?= e(libelle_type_parrain($r['type_parrain']) . ' · ' . $r['info']['affiche']) ?></small>
+                    <small><?= e(libelle_type($r['type_parrain']) . ' · ' . $r['info']['affiche']) ?></small>
                     — <?= $r['a_signe'] ? 'A signé' : 'Pas encore signé' ?>
                 </li>
             <?php endforeach; ?>

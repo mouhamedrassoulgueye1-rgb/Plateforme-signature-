@@ -17,7 +17,7 @@ foreach (signataires_du_filleul($pdo, $moi['id']) as $s) {
     fputcsv($sortie, [
         securiser_cellule_csv($s['prenom']),
         securiser_cellule_csv($s['nom']),
-        libelle_type_parrain($s['type_parrain']),
+        libelle_type($s['type_parrain']),
         analyser_chambre($s['chambre'])['affiche'],
         formater_telephone_csv($s['telephone']),
         formater_date($s['date_signature']),
