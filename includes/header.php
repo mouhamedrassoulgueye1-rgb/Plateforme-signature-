@@ -10,7 +10,7 @@
  */
 $u = utilisateur();
 
-/** Liens de la barre du haut selon le rôle connecté : libellé => page. */
+/** Liens de la barre du haut selon le r?le connect? : libell? => page. */
 const MENU_ENTETE = [
     'visiteur' => ['Accueil' => 'index.php', 'Espace DUT1' => 'espace/dut1.php', 'Espace parrain' => 'espace/parrain.php'],
     'dut1'     => ['Accueil' => 'dut1/accueil.php', 'Registre' => 'dut1/registre.php', 'Mes signatures' => 'dut1/signatures.php', 'Classement' => 'dut1/classement.php'],
@@ -18,6 +18,11 @@ const MENU_ENTETE = [
     'admin'    => ['Tableau de bord' => 'admin/index.php'],
 ];
 $page_actuelle = $_SERVER['SCRIPT_NAME'] ?? '';
+$liens_menu = MENU_ENTETE[$u['role'] ?? 'visiteur'];
+$est_page_auth = (bool) preg_match('#/(connexion|inscription)/#', $page_actuelle);
+if (!$u && $est_page_auth) {
+    $liens_menu = [];
+}
 ?>
 <!DOCTYPE html>
 <html lang="fr">
@@ -52,7 +57,7 @@ $page_actuelle = $_SERVER['SCRIPT_NAME'] ?? '';
         <b>SITE SIGNATURE <span>2027</span></b>
     </a>
     <nav class="entete-nav" aria-label="Navigation principale">
-        <?php foreach (MENU_ENTETE[$u['role'] ?? 'visiteur'] as $libelle => $page): ?>
+        <?php foreach ($liens_menu as $libelle => $page): ?>
             <a href="<?= e(url($page)) ?>" <?= $page_actuelle === url($page) ? 'aria-current="page"' : '' ?>><?= e($libelle) ?></a>
         <?php endforeach; ?>
         <?php if ($u): ?>
