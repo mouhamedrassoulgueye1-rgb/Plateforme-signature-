@@ -115,6 +115,11 @@ h1, h2, h3 { line-height: 1.2; margin: 0 0 var(--espace); color: var(--couleur-p
 .profil details[open] summary::after { content: " ▴"; }
 .profil h3 { margin-top: 28px; }
 .profil-photo { display: flex; align-items: center; gap: 14px; flex-wrap: wrap; }
+.profil-danger { margin-top: 28px; padding: 14px 16px; border: 1px solid #f3bcbc; border-radius: 10px; background: #fff8f8; }
+.profil-danger summary h3 { display: inline; margin: 0; color: var(--couleur-erreur); }
+.profil-danger summary::after { color: var(--couleur-erreur); }
+.profil-case { display: flex; gap: 10px; align-items: flex-start; margin: 4px 0 6px; font-size: 14px; }
+.profil-case input { margin-top: 3px; }
 .groupe-boutons { display: flex; flex-wrap: wrap; gap: 12px; justify-content: center; margin: var(--espace) 0; }
 .attente { width: 16px; height: 16px; border: 2px solid rgba(255, 255, 255, .4); border-top-color: #fff; border-radius: 50%; animation: tourne .7s linear infinite; display: none; }
 .btn[disabled] .attente { display: block; }
@@ -501,9 +506,73 @@ h1, h2, h3 { line-height: 1.2; margin: 0 0 var(--espace); color: var(--couleur-p
     :where(.classement-page) *, :where(.classement-page) *::before, :where(.classement-page) *::after { animation: none !important; transition: none !important; }
 }
 
-/* ---- Équipe 3 : registre (dut1/registre.php) ---- */
-.registre-filtres { display: flex; flex-wrap: wrap; gap: 12px; align-items: end; }
-.registre-case { display: flex; gap: 8px; align-items: center; padding-bottom: 10px; }
-.registre-defilant { overflow-x: auto; }
-.registre-fait td { color: var(--couleur-succes); }
-.registre-initiales { display: inline-flex; align-items: center; justify-content: center; background: #dbeafe; color: var(--couleur-principale-fonce); font-weight: 700; font-size: 15px; }
+/* ---- Équipe 3 : registre (dut1/registre.php), même charte que Mes signatures / Classement ---- */
+.registre-barre { display: grid; grid-template-columns: minmax(0, 1fr) 316px; gap: 20px; margin-top: 20px; }
+.registre-barre > * { grid-area: auto; }   /* les composants du classement portent des zones de grille nommées */
+.registre-barre .classement-tab { text-decoration: none; }
+.registre-pastille { display: inline-grid; place-items: center; min-width: 24px; height: 22px; padding: 0 7px; border-radius: 999px; background: #e8f0fe; color: #1349b3; font-size: 11.5px; font-weight: 600; }
+.classement-tab-active .registre-pastille { background: rgba(255, 255, 255, .22); color: #fff; }
+
+.registre-lieu {
+    display: flex; flex-wrap: wrap; align-items: center; gap: 12px 16px;
+    margin-top: 14px; padding: 12px 16px;
+    background: var(--couleur-carte); border: 1px solid var(--couleur-bordure); border-radius: 10px;
+}
+.registre-lieu-titre { display: flex; align-items: center; gap: 8px; font-weight: 600; font-size: 13px; color: #2a3a66; margin-right: 4px; }
+.registre-lieu-titre svg { width: 18px; height: 18px; color: var(--couleur-principale); }
+.registre-select { display: flex; align-items: center; gap: 8px; font-size: 12.5px; color: #566384; }
+.registre-select select {
+    height: 36px; min-width: 110px; padding: 0 10px;
+    border: 1px solid var(--couleur-bordure); border-radius: 8px; background: #f8faff;
+    font: inherit; font-size: 13px; color: var(--couleur-texte);
+}
+.registre-select select:disabled { opacity: .55; cursor: not-allowed; }
+.registre-select select:focus { outline: 0; border-color: var(--couleur-principale); box-shadow: 0 0 0 3px rgba(29, 78, 216, .15); }
+.registre-effacer { margin-left: auto; font-size: 12.5px; color: var(--couleur-principale) !important; text-decoration: underline !important; }
+
+.registre-board { margin-top: 20px; }
+.registre-head, .registre-ligne {
+    display: grid;
+    grid-template-columns: minmax(0, 1.6fr) minmax(90px, .8fr) minmax(90px, .7fr) 120px;
+    gap: 16px; align-items: center;
+    padding: 0 18px;
+}
+.registre-head { height: 44px; background: #f4f7fd; border-radius: 8px; font-weight: 600; font-size: 12.5px; color: #2a3a66; }
+.registre-lignes { list-style: none; margin: 0; padding: 0; min-height: 100px; }
+.registre-ligne { min-height: 62px; border-bottom: 1px solid var(--couleur-bordure); font-size: 13px; animation: classement-apparition .25s ease; }
+.registre-ligne:last-child { border-bottom: 0; }
+.registre-ligne[hidden] { display: none; }
+.registre-personne { display: flex; align-items: center; gap: 12px; min-width: 0; }
+.registre-personne strong { font-weight: 500; color: var(--couleur-texte); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.registre-avatar { width: 36px; height: 36px; flex: none; border-radius: 50%; object-fit: cover; }
+.registre-avatar-initiales { display: grid; place-items: center; background: #e8f0fe; color: #1349b3; font-weight: 600; font-size: 12px; }
+.registre-type, .registre-chambre { color: #566384; }
+.registre-badge { display: inline-flex; align-items: center; height: 28px; padding: 0 12px; border-radius: 999px; background: #eef1f7; color: #566384; font-size: 12px; font-weight: 500; }
+.registre-badge-ok { background: #dcf7ea; color: #0b6b45; }
+.registre-badge-ok::before { content: "✓"; margin-right: 6px; font-weight: 700; }
+.registre-ellipse { display: grid; place-items: center; width: 24px; color: #7b87a6; }
+
+@media (max-width: 1100px) {
+    .registre-barre { grid-template-columns: 1fr; }
+}
+@media (max-width: 760px) {
+    .registre-head, .registre-ligne { grid-template-columns: minmax(0, 1fr) auto; gap: 4px 10px; padding: 8px; }
+    .registre-head span:nth-child(2), .registre-head span:nth-child(3) { display: none; }
+    .registre-personne { grid-column: 1; }
+    .registre-statut { grid-column: 2; grid-row: 1 / span 2; }
+    .registre-type, .registre-chambre { grid-column: 1; font-size: 12px; padding-left: 48px; }
+    .registre-chambre { margin-top: -4px; }
+    .registre-page .signatures-dut1-kpis { grid-template-columns: 1fr 1fr; gap: 10px; }
+    .registre-page .signatures-dut1-kpi { padding: 12px; gap: 10px; }
+    .registre-page .signatures-dut1-kpi-icon { width: 34px; height: 34px; }
+    .registre-page .signatures-dut1-kpi-icon svg { width: 18px; height: 18px; }
+    .registre-page .signatures-dut1-kpi strong { font-size: 20px; }
+    .registre-page .signatures-dut1-kpi span { font-size: 12px; }
+    .registre-barre .classement-tabs { gap: 2px; }
+    .registre-barre .classement-tab { flex: 1; justify-content: center; gap: 5px; height: 40px; padding: 0 6px; font-size: 11.5px; white-space: normal; text-align: center; line-height: 1.15; }
+    .registre-pastille { min-width: 20px; height: 18px; padding: 0 5px; font-size: 10.5px; }
+    .registre-lieu { gap: 10px; }
+    .registre-select { flex: 1 1 140px; }
+    .registre-select select { flex: 1; min-width: 0; }
+    .registre-effacer { margin-left: 0; }
+}

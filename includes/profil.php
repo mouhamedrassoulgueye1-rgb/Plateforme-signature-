@@ -32,10 +32,13 @@ function lire_profil(PDO $pdo, string $role, int $id): array
 function traiter_profil(PDO $pdo, string $role, int $id): array
 {
     $action = $_POST['profil_action'] ?? null;
-    if ($_SERVER['REQUEST_METHOD'] !== 'POST' || !in_array($action, ['infos', 'mot_de_passe'], true)) {
+    if ($_SERVER['REQUEST_METHOD'] !== 'POST' || !in_array($action, ['infos', 'mot_de_passe', 'supprimer'], true)) {
         return [];
     }
     verifier_csrf();
+    if ($action === 'supprimer') {
+        return profil_supprimer_compte($pdo, $role, $id) + ['_action' => $action];   // ne revient qu'en cas d'erreur
+    }
     $erreurs = $action === 'infos' ? profil_enregistrer_infos($pdo, $role, $id) : profil_changer_mot_de_passe($pdo, $role, $id);
     if ($erreurs) {
         return $erreurs + ['_action' => $action];
@@ -124,6 +127,35 @@ function profil_changer_mot_de_passe(PDO $pdo, string $role, int $id): array
     return [];
 }
 
+/**
+ * Suppression définitive de son propre compte, après le mot de passe et une case cochée.
+ * Les signatures liées partent avec le compte (clés étrangères ON DELETE CASCADE de la table signature),
+ * la photo est effacée, la session fermée. Renvoie les erreurs ; si tout est bon, ne revient pas.
+ */
+function profil_supprimer_compte(PDO $pdo, string $role, int $id): array
+{
+    $r = ROLES[$role];
+    $req = $pdo->prepare('SELECT mot_de_passe, photo FROM ' . $r['table'] . ' WHERE ' . $r['id'] . ' = ?');
+    $req->execute([$id]);
+    $compte = $req->fetch();
+    if (!$compte || !password_verify((string) ($_POST['mot_de_passe_suppression'] ?? ''), $compte['mot_de_passe'])) {
+        return ['mot_de_passe_suppression' => 'Mot de passe incorrect.'];
+    }
+    if (empty($_POST['confirmation_suppression'])) {
+        return ['confirmation_suppression' => 'Coche la case pour confirmer.'];
+    }
+
+    $pdo->prepare('DELETE FROM ' . $r['table'] . ' WHERE ' . $r['id'] . ' = ?')->execute([$id]);
+    $photo = $compte['photo'] ?? null;
+    if (is_string($photo) && str_starts_with($photo, 'uploads/photos/') && is_file(__DIR__ . '/../' . $photo)) {
+        unlink(__DIR__ . '/../' . $photo);
+    }
+    fermer_session();
+    flash('info', 'Ton compte a été supprimé.');
+    rediriger(ROLES[$role]['connexion']);   // l'appareil garde l'accès à son espace : il peut se réinscrire avec un lien
+    return [];
+}
+
 /** Carte « Mes informations » repliable (ouverte d'office s'il y a une erreur à corriger). */
 function afficher_profil(PDO $pdo, string $role, int $id, array $erreurs): void
 {
@@ -198,6 +230,32 @@ function afficher_profil(PDO $pdo, string $role, int $id, array $erreurs): void
                 </div>
                 <button class="btn btn-secondaire" type="submit">Changer le mot de passe</button>
             </form>
+
+            <details class="profil-danger"<?= $action === 'supprimer' ? ' open' : '' ?>>
+                <summary><h3>Supprimer mon compte</h3></summary>
+                <p class="petit">
+                    <strong>C’est définitif.</strong>
+                    <?= $role === 'dut1'
+                        ? 'Toutes les signatures que tu as reçues seront effacées, et tu disparaîtras du classement.'
+                        : 'Toutes les signatures que tu as données seront retirées aux DUT1 concernés.' ?>
+                    Pour revenir ensuite, il faudra un nouveau lien d’inscription.
+                </p>
+                <form class="formulaire" method="post" novalidate>
+                    <?= champ_csrf() ?>
+                    <input type="hidden" name="profil_action" value="supprimer">
+                    <div class="champ">
+                        <label for="profil-mdp-suppression">Mon mot de passe</label>
+                        <input id="profil-mdp-suppression" name="mot_de_passe_suppression" type="password" required autocomplete="current-password">
+                        <?= $err('mot_de_passe_suppression') ?>
+                    </div>
+                    <label class="profil-case">
+                        <input type="checkbox" name="confirmation_suppression" value="1" required>
+                        Je comprends que mon compte et mes signatures seront supprimés définitivement.
+                    </label>
+                    <?= $err('confirmation_suppression') ?>
+                    <button class="btn btn-danger" type="submit">Supprimer définitivement mon compte</button>
+                </form>
+            </details>
         </details>
     </section>
     <?php

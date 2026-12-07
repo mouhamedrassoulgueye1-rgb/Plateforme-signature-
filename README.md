@@ -22,7 +22,7 @@ Stack : HTML, CSS, JavaScript, PHP, MySQL.
 | `includes/init.php` | Démarrage de chaque page : session, `$pdo`, fonctions | Commun |
 | `includes/fonctions.php` | Échappement, redirection, messages, CSRF, validations, photos | Commun |
 | `includes/auth.php` | Identifiants, session, protection des pages selon le rôle | Commun |
-| `includes/profil.php` | « Mes informations » sur l'accueil DUT1 et parrain : nom, prénom, téléphone, photo, chambre, mot de passe | Commun |
+| `includes/profil.php` | « Mes informations » sur l'accueil DUT1 et parrain : nom, prénom, téléphone, photo, chambre, mot de passe, suppression du compte | Commun |
 | `includes/signatures.php` | Enregistrement d'une signature (refus des doublons), compteurs, rang, listes | Commun |
 | `includes/header.php`, `includes/footer.php` | En-tête (menu selon le rôle), bandeau et pied de page : la maquette unique du site | Commun |
 | `assets/css/style.css`, `assets/js/main.js` | Style et script communs | Commun |
@@ -39,7 +39,7 @@ Stack : HTML, CSS, JavaScript, PHP, MySQL.
 | `connexion/deconnexion.php` | Déconnexion (tous les rôles) | **Équipe 2** |
 | `dut1/accueil.php` | Accueil DUT1 : compteur, bouton « Signer », QR code, checklist | **Équipe 3** |
 | `dut1/signer.php` | Box de signature (sur le téléphone du DUT1) + messages | **Équipe 3** |
-| `dut1/registre.php` | Registre des parrains avec leur chambre | **Équipe 3** |
+| `dut1/registre.php`, `assets/js/registre.js` | Registre des parrains avec leur chambre : statut de signature, recherche, filtre par lieu, pagination | **Équipe 3** |
 | `dut1/telecharger.php` | Téléchargement de la liste des signataires | **Équipe 3** |
 | `assets/js/qrcode.js` | Génération du QR code du DUT1 | **Équipe 3** |
 | `parrain/accueil.php` | Accueil des signataires : nombre de signatures | **Équipe 4** |
