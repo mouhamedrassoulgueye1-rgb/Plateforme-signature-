@@ -88,5 +88,5 @@ require __DIR__ . '/../includes/header.php';
 
     <p class="petit" id="classement-etat" aria-live="polite"></p>
 </div>
-<script src="<?= e(url('assets/js/classement.js')) ?>"></script>
+<script src="<?= e(url_fichier('assets/js/classement.js')) ?>"></script>
 <?php require __DIR__ . '/../includes/footer.php'; ?>

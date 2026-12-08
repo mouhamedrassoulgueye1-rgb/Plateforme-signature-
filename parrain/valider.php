@@ -42,27 +42,29 @@ if ($dut1 !== null) {
 }
 
 $titre_page = $dut1 === null ? 'QR code invalide' : 'Confirmer la signature';
+$bandeau = ['titre' => $titre_page, 'texte' => $dut1 === null ? 'Ce code ne mène à aucun DUT1.' : 'Vérifiez la personne avant de confirmer.'];
 require __DIR__ . '/../includes/header.php';
 ?>
-<section class="carte valider-carte">
+<div class="classement-page espace-page">
+<section class="espace-carte espace-centre valider-carte">
 <?php if ($dut1 === null): ?>
-    <h1>QR code invalide</h1>
     <div class="alerte alerte-erreur" role="alert">Ce code ne correspond à aucun DUT1 actif.</div>
-    <p><a class="btn" href="<?= e(url('parrain/scanner.php')) ?>">Scanner un autre code</a></p>
+    <a class="btn" href="<?= e(url('parrain/scanner.php')) ?>">Scanner un autre code</a>
 <?php else: ?>
-    <h1>Confirmer la signature</h1>
-    <p>Vérifiez la personne avant de confirmer.</p>
-    <p><?= html_avatar($dut1, 96) ?></p>
-    <p class="valider-nom"><strong><?= e($dut1['prenom'] . ' ' . $dut1['nom']) ?></strong></p>
+    <?= html_avatar($dut1, 96) ?>
+    <h2 class="espace-carte-titre valider-nom"><?= e($dut1['prenom'] . ' ' . $dut1['nom']) ?></h2>
     <?php if ($deja_signe): ?>
         <div class="alerte alerte-info" role="status">Vous avez déjà signé pour cette personne.</div>
-        <p><a class="btn" href="<?= e(url('parrain/accueil.php')) ?>">Retour à l’accueil</a></p>
+        <a class="btn" href="<?= e(url('parrain/accueil.php')) ?>">Retour à l’accueil</a>
     <?php else: ?>
-        <form class="formulaire" method="post" action="<?= e(url('parrain/valider.php?dut1=' . $id_dut1)) ?>">
+        <p class="espace-texte">C’est bien la personne en face de vous ? Votre signature sera ajoutée à son compteur.</p>
+        <form method="post" action="<?= e(url('parrain/valider.php?dut1=' . $id_dut1)) ?>">
             <?= champ_csrf() ?>
-            <button class="btn">Confirmer ma signature</button>
+            <button class="btn btn-large">Confirmer ma signature</button>
         </form>
+        <a class="espace-retour" href="<?= e(url('parrain/scanner.php')) ?>">Ce n’est pas la bonne personne ? Scanner un autre code</a>
     <?php endif; ?>
 <?php endif; ?>
 </section>
+</div>
 <?php require __DIR__ . '/../includes/footer.php'; ?>

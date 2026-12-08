@@ -35,9 +35,9 @@ $page_actuelle = $_SERVER['SCRIPT_NAME'] ?? '';
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-    <link rel="stylesheet" href="<?= e(url('assets/css/style.css')) ?>">
+    <link rel="stylesheet" href="<?= e(url_fichier('assets/css/style.css')) ?>">
     <?php foreach ($styles_page ?? [] as $feuille): ?>
-        <link rel="stylesheet" href="<?= e(url($feuille)) ?>">
+        <link rel="stylesheet" href="<?= e(url_fichier($feuille)) ?>">
     <?php endforeach; ?>
 </head>
 <body>

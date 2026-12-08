@@ -43,12 +43,12 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 }
 
 $titre_page = 'Se faire signer';
+$bandeau = ['titre' => 'Se faire signer', 'texte' => 'Passez le téléphone à votre parrain ou à votre Mame.'];
 require __DIR__ . '/../includes/header.php';
 ?>
-<section class="carte signer-carte">
-    <h1>Se faire signer</h1>
-    <p>Passez le téléphone à votre parrain ou à votre Mame : il ou elle saisit ses propres identifiants
-       pour signer pour <strong><?= e($moi['prenom'] . ' ' . $moi['nom']) ?></strong>.</p>
+<section class="carte carte-etroite signer-carte">
+    <h2>Signer pour <?= e($moi['prenom'] . ' ' . $moi['nom']) ?></h2>
+    <p class="petit">Le parrain ou la Mame saisit <strong>ses propres</strong> identifiants pour signer.</p>
 
     <?php if ($erreur !== ''): ?>
         <div class="alerte alerte-erreur" role="alert"><?= e($erreur) ?></div>
@@ -64,8 +64,8 @@ require __DIR__ . '/../includes/header.php';
             <label for="mot_de_passe">Mot de passe</label>
             <input id="mot_de_passe" name="mot_de_passe" type="password" required autocomplete="off">
         </div>
-        <button class="btn">Signer</button>
+        <button class="btn btn-large">Signer</button>
     </form>
-    <p><a href="<?= e(url('dut1/accueil.php')) ?>">Retour à l’accueil</a></p>
+    <p class="centre"><a class="espace-retour" href="<?= e(url('dut1/accueil.php')) ?>">← Retour à l’accueil</a></p>
 </section>
 <?php require __DIR__ . '/../includes/footer.php'; ?>

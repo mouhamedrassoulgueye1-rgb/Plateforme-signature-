@@ -34,6 +34,25 @@ function url(string $chemin = ''): string
     return BASE_URL . '/' . ltrim($chemin, '/');
 }
 
+/**
+ * Adresse d'un fichier CSS ou JS suivie de sa date de modification (style.css?v=…) : après une mise à jour,
+ * le navigateur recharge le fichier au lieu de garder l'ancien en cache.
+ */
+function url_fichier(string $chemin): string
+{
+    $fichier = __DIR__ . '/../' . ltrim($chemin, '/');
+    return url($chemin) . (is_file($fichier) ? '?v=' . filemtime($fichier) : '');
+}
+
+/** Adresse avec le domaine (https://site/…) : pour un QR code ou un lien partagé, lus hors du site. */
+function url_absolue(string $chemin = ''): string
+{
+    $https = !empty($_SERVER['HTTPS']) && $_SERVER['HTTPS'] !== 'off'
+        || ($_SERVER['HTTP_X_FORWARDED_PROTO'] ?? '') === 'https';
+    $hote = preg_replace('/[^A-Za-z0-9.:\-\[\]]/', '', (string) ($_SERVER['HTTP_HOST'] ?? 'localhost'));
+    return ($https ? 'https' : 'http') . '://' . $hote . url($chemin);
+}
+
 // ---------------------------------------------------------------------------------------------
 // Création de compte sur invitation : le lien d'inscription est transmis de personne à personne
 // ---------------------------------------------------------------------------------------------

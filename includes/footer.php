@@ -12,9 +12,9 @@
     <p class="pied-slogan">« Un lien aujourd’hui, une force demain ! »</p>
     <div class="pied-meta">ESP Dakar · Département Informatique</div>
 </footer>
-<script src="<?= e(url('assets/js/main.js')) ?>"></script>
+<script src="<?= e(url_fichier('assets/js/main.js')) ?>"></script>
 <?php foreach ($scripts_page ?? [] as $script): ?>
-<script src="<?= e(url($script)) ?>"></script>
+<script src="<?= e(url_fichier($script)) ?>"></script>
 <?php endforeach; ?>
 </body>
 </html>

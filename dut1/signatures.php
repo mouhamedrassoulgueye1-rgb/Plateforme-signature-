@@ -80,5 +80,5 @@ require __DIR__ . '/../includes/header.php';
 
     <p class="petit" id="signatures-dut1-etat" aria-live="polite"></p>
 </div>
-<script src="<?= e(url('assets/js/signatures_dut1.js')) ?>"></script>
+<script src="<?= e(url_fichier('assets/js/signatures_dut1.js')) ?>"></script>
 <?php require __DIR__ . '/../includes/footer.php'; ?>
