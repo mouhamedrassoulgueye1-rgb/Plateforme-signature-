@@ -1,0 +1,30 @@
+# Signature 2027 : une seule page « introuvable » pour tout le site (404.php),
+# et aucun fichier interne servi au navigateur.
+# Marche à la racine du domaine comme dans un sous-dossier (/signature2027) : chemins relatifs, sans RewriteBase.
+# Sans mod_rewrite ou avec « AllowOverride None », ce fichier est ignoré et le site marche comme avant.
+
+<IfModule mod_rewrite.c>
+    RewriteEngine On
+
+    # La page 404 elle-même
+    RewriteRule ^404\.php$ - [END]
+
+    # Fichiers et dossiers cachés : .git (tout le code source), .gitignore, .github…
+    RewriteRule (^|/)\. 404.php [END]
+
+    # Dossiers internes : base (sql/), configuration et clés (config/), code commun (includes/), audit (docs/)
+    RewriteRule ^(sql|config|includes|docs)(/|$) 404.php [END]
+
+    # Documentation et fichiers techniques où qu'ils soient
+    RewriteRule \.(md|sql|log|lock|example\.php)$ 404.php [END]
+
+    # Dossier sans page d'accueil (dut1/, uploads/photos/…) : jamais de liste des fichiers
+    RewriteCond %{REQUEST_FILENAME} -d
+    RewriteCond %{REQUEST_FILENAME}/index.php !-f
+    RewriteRule ^ 404.php [END]
+
+    # Adresse qui ne correspond à aucun fichier
+    RewriteCond %{REQUEST_FILENAME} !-f
+    RewriteCond %{REQUEST_FILENAME} !-d
+    RewriteRule ^ 404.php [END]
+</IfModule>

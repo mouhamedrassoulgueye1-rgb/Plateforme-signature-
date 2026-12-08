@@ -18,6 +18,7 @@ Stack : HTML, CSS, JavaScript, PHP, MySQL.
 | Fichier | Rôle | Équipe |
 |---|---|---|
 | `index.php` | Racine neutre : nom du site seulement. Chaque espace est caché (404) sans son lien `?acces=…` (clés `ACCES_*`) | Commun |
+| `.htaccess`, `404.php` | Une seule page « introuvable » pour tout le site ; jamais de liste de dossier ni de fichier interne (`sql/`, `config/`, `includes/`, `docs/`, `.git`, `*.md`) | Commun |
 | `config/db.example.php` | Modèle de configuration (base, `BASE_URL`) | Commun |
 | `includes/init.php` | Démarrage de chaque page : session, `$pdo`, fonctions | Commun |
 | `includes/fonctions.php` | Échappement, redirection, messages, CSRF, validations, photos | Commun |
