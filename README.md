@@ -10,7 +10,7 @@ Stack : HTML, CSS, JavaScript, PHP, MySQL.
 1. Installe XAMPP et clone le dépôt dans `C:\xampp\htdocs\signature2027`.
 2. Dans phpMyAdmin, exécute `sql/signature2027.sql` (base déjà créée : exécute au moins le bloc `libelle_type`, ajouté le 18/10).
 3. Pour tester avec des données : exécute `sql/donnees_test.sql` (comptes `admin` / `admin2027`, DUT1 et parrains avec le mot de passe `motdepasse`). **Il vide les tables : jamais sur la vraie base.**
-4. Copie `config/db.example.php` en `config/db.php` (ce fichier n'est pas versionné).
+4. Copie `config/db.example.php` en `config/db.php` (ce fichier n'est pas versionné). Les clés des liens (`ACCES_*`, `INVITATION_*`) sont facultatives : sans elles, le site les crée dans `config/cles.php` (non versionné) et affiche les liens sur `admin/index.php`.
 5. Ouvre http://localhost/signature2027
 
 ## Arborescence et responsables

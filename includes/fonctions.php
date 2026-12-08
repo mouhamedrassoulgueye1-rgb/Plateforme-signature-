@@ -75,11 +75,66 @@ function espace_de_la_page(): ?string
 // deviner l'adresse de l'autre espace ne mène nulle part.
 // ---------------------------------------------------------------------------------------------
 
-/** Clé secrète d'accès à un espace (ACCES_DUT1 / ACCES_PARRAIN dans config/db.php), '' si absente. */
+/** Noms des clés secrètes des liens (inscription et espaces). */
+const NOMS_CLES_SECRETES = ['INVITATION_DUT1', 'INVITATION_PARRAIN', 'ACCES_DUT1', 'ACCES_PARRAIN'];
+
+/**
+ * Valeur d'une clé secrète : celle de config/db.php si elle y est remplie, sinon une clé aléatoire créée
+ * une seule fois dans config/cles.php (non versionné). Ainsi un serveur dont le db.php date d'avant
+ * ces clés continue de marcher sans rien modifier. '' si le fichier ne peut pas être écrit.
+ */
+function cle_secrete(string $nom): string
+{
+    if (defined($nom)) {
+        $valeur = trim((string) constant($nom));
+        if ($valeur !== '' && $valeur !== 'a-remplacer') {
+            return $valeur;
+        }
+    }
+    static $generees = null;
+    $generees ??= cles_generees();
+    return $generees[$nom] ?? '';
+}
+
+/** Lit config/cles.php, en le créant (ou en le complétant) avec des clés aléatoires s'il le faut. */
+function cles_generees(): array
+{
+    $fichier = __DIR__ . '/../config/cles.php';
+    $lire = function () use ($fichier): array {
+        $cles = is_file($fichier) ? include $fichier : [];
+        return is_array($cles) ? array_filter($cles, fn($v) => is_string($v) && $v !== '') : [];
+    };
+    $cles = $lire();
+    if (!array_diff(NOMS_CLES_SECRETES, array_keys($cles))) {
+        return $cles;
+    }
+    // Verrou : deux premières visites simultanées ne doivent pas créer deux jeux de clés différents
+    $verrou = @fopen($fichier . '.lock', 'c');
+    if ($verrou === false) {
+        return $cles;
+    }
+    flock($verrou, LOCK_EX);
+    $cles = $lire();
+    foreach (array_diff(NOMS_CLES_SECRETES, array_keys($cles)) as $nom) {
+        $cles[$nom] = bin2hex(random_bytes(12));
+    }
+    $contenu = "<?php\n// Clés des liens d'inscription et d'espace, créées automatiquement. Ne pas versionner.\n"
+        . "// Pour en changer, mets tes valeurs dans config/db.php (elles passent avant celles-ci).\n"
+        . 'return ' . var_export($cles, true) . ";\n";
+    $ecrit = @file_put_contents($fichier, $contenu) !== false;
+    flock($verrou, LOCK_UN);
+    fclose($verrou);
+    if (function_exists('opcache_invalidate')) {
+        @opcache_invalidate($fichier, true);
+    }
+    // Échec d'écriture : on ne renvoie que les clés déjà enregistrées (une clé tirée à chaque visite ne servirait à rien)
+    return $ecrit ? $cles : $lire();
+}
+
+/** Clé secrète d'accès à un espace (ACCES_DUT1 / ACCES_PARRAIN), '' si elle n'a pas pu être obtenue. */
 function cle_acces(string $role): string
 {
-    $constante = 'ACCES_' . strtoupper($role);
-    return defined($constante) ? (string) constant($constante) : '';
+    return cle_secrete('ACCES_' . strtoupper($role));
 }
 
 /** Chemin du lien d'un espace à transmettre (sans le domaine), '' si la clé n'est pas configurée. */
@@ -125,7 +180,7 @@ function acces_espace(string $role): bool
 {
     $cle = cle_acces($role);
     if ($cle === '') {
-        return false;
+        return true;   // aucune clé possible (dossier config non inscriptible) : l'espace reste ouvert, comme avant
     }
     if ((utilisateur()['role'] ?? null) === $role) {
         return true;
@@ -168,11 +223,10 @@ function page_introuvable(): never
     exit;
 }
 
-/** Clé secrète du lien d'inscription d'un rôle (INVITATION_DUT1 / INVITATION_PARRAIN dans config/db.php), '' si absente. */
+/** Clé secrète du lien d'inscription d'un rôle (INVITATION_DUT1 / INVITATION_PARRAIN), '' si elle n'a pas pu être obtenue. */
 function cle_invitation(string $role): string
 {
-    $constante = 'INVITATION_' . strtoupper($role);
-    return defined($constante) ? (string) constant($constante) : '';
+    return cle_secrete('INVITATION_' . strtoupper($role));
 }
 
 /** Chemin du lien d'inscription à transmettre (sans le domaine), '' si la clé n'est pas configurée. */

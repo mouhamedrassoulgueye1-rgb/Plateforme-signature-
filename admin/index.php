@@ -67,10 +67,10 @@ admin_debut('Tableau de bord', 'tableau');
 
 <?php
 // Liens à transmettre aux parrains et à la promo, qui les font suivre
-// (clés ACCES_* et INVITATION_* de config/db.php)
+// (clés ACCES_* et INVITATION_* de config/db.php, sinon créées automatiquement dans config/cles.php)
 $origine = (!empty($_SERVER['HTTPS']) && $_SERVER['HTTPS'] !== 'off' ? 'https' : 'http') . '://' . ($_SERVER['HTTP_HOST'] ?? 'localhost');
 $liens_admin = [
-    'Lien de l’espace (se connecter)' => ['lien_acces', 'ACCES_', 'espace caché pour tous'],
+    'Lien de l’espace (se connecter)' => ['lien_acces', 'ACCES_', 'l’espace reste ouvert à tous'],
     'Lien d’inscription (créer un compte)' => ['lien_invitation', 'INVITATION_', 'inscription fermée'],
 ];
 ?>
@@ -88,7 +88,7 @@ $liens_admin = [
                 <?php foreach (['dut1', 'parrain'] as $role): $lien = $fonction($role); ?>
                     <td>
                         <?php if ($lien === ''): ?>
-                            <span class="petit">Clé <?= e($prefixe . strtoupper($role)) ?> absente de config/db.php : <?= e($si_absent) ?>.</span>
+                            <span class="petit">Clé <?= e($prefixe . strtoupper($role)) ?> impossible à créer (dossier config non inscriptible) : <?= e($si_absent) ?>. Ajoute-la dans config/db.php.</span>
                         <?php else: ?>
                             <input type="text" readonly value="<?= e($origine . $lien) ?>" onclick="this.select()" style="width:100%">
                         <?php endif; ?>
