@@ -10,16 +10,12 @@
  */
 $u = utilisateur();
 
-// Visiteur : aucun menu (connexion et inscription sont des pages isolées). Le logo ramène à la
-// connexion de l'espace visité, jamais à l'autre espace.
-$espace_visite = $u ? null : espace_de_la_page();
-$cle_menu = $u['role'] ?? 'visiteur';
-$accueil_logo = $u ? ROLES[$u['role']]['accueil'] : ($espace_visite !== null ? ROLES[$espace_visite]['connexion'] : 'index.php');
+// La barre du haut (logo, menu, déconnexion) n'existe qu'une fois connecté : un visiteur ne voit que
+// la page où son lien l'a mené (connexion, inscription), sans rien sur quoi cliquer pour aller ailleurs.
 
 /** Liens de la barre du haut selon le rôle connecté : libellé => page. */
 const MENU_ENTETE = [
-    'visiteur' => [],
-    'dut1'     => ['Accueil' => 'dut1/accueil.php', 'Registre' => 'dut1/registre.php', 'Mes signatures' => 'dut1/signatures.php', 'Classement' => 'dut1/classement.php'],
+    'dut1'   => ['Accueil' => 'dut1/accueil.php', 'Registre' => 'dut1/registre.php', 'Mes signatures' => 'dut1/signatures.php', 'Classement' => 'dut1/classement.php'],
     'parrain'  => ['Accueil' => 'parrain/accueil.php', 'Scanner' => 'parrain/scanner.php', 'Mes signatures' => 'parrain/signatures.php'],
     'admin'    => ['Tableau de bord' => 'admin/index.php'],
 ];
@@ -52,24 +48,24 @@ $page_actuelle = $_SERVER['SCRIPT_NAME'] ?? '';
     </symbol>
 </svg>
 
+<?php if ($u): ?>
 <header class="entete">
-    <a class="entete-logo" href="<?= e(url($accueil_logo)) ?>" aria-label="Site Signature 2027 - accueil">
+    <a class="entete-logo" href="<?= e(url(ROLES[$u['role']]['accueil'])) ?>" aria-label="Site Signature 2027 - accueil">
         <svg aria-hidden="true"><use href="#logo"/></svg>
         <b>SITE SIGNATURE <span>2027</span></b>
     </a>
     <nav class="entete-nav" aria-label="Navigation principale">
-        <?php foreach (MENU_ENTETE[$cle_menu] as $libelle => $page): ?>
+        <?php foreach (MENU_ENTETE[$u['role']] as $libelle => $page): ?>
             <a href="<?= e(url($page)) ?>" <?= $page_actuelle === url($page) ? 'aria-current="page"' : '' ?>><?= e($libelle) ?></a>
         <?php endforeach; ?>
-        <?php if ($u): ?>
-            <span class="entete-utilisateur">
-                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/></svg>
-                <?= e($u['role'] === 'admin' ? 'Admin' : $u['prenom']) ?>
-            </span>
-            <a href="<?= e(url('connexion/deconnexion.php')) ?>">Déconnexion</a>
-        <?php endif; ?>
+        <span class="entete-utilisateur">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/></svg>
+            <?= e($u['role'] === 'admin' ? 'Admin' : $u['prenom']) ?>
+        </span>
+        <a href="<?= e(url('connexion/deconnexion.php')) ?>">Déconnexion</a>
     </nav>
 </header>
+<?php endif; ?>
 
 <?php if (!empty($bandeau)): ?>
     <section class="bandeau">
