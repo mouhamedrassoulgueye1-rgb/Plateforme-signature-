@@ -13,35 +13,6 @@
 const REGEX_NOM_PERSONNE = "/^\p{L}[\p{L}\p{M} '.-]*$/u";
 
 /**
- * Inscription sur invitation seulement : sans le lien transmis par un parrain ou la promo (?cle=…),
- * la page explique comment l'obtenir et s'arrête (code 403), formulaire compris.
- * Elle ne parle que de l'espace demandé, jamais de l'autre.
- * Sans même le lien de l'espace, elle « n'existe pas » (404), comme une adresse inventée.
- */
-function exiger_invitation(string $role): void
-{
-    if (invitation_valide($role)) {
-        accorder_acces($role); // le futur inscrit pourra revenir sur la connexion de son espace
-        return;
-    }
-    exiger_acces_espace($role);
-    http_response_code(403);
-    $titre_page = 'Inscription sur invitation';
-    $bandeau = ['titre' => 'Inscription sur invitation', 'texte' => 'Un lien aujourd’hui, une force demain !'];
-    require __DIR__ . '/../includes/header.php';
-    ?>
-    <section class="carte carte-etroite centre">
-        <h2>Il te faut ton lien d’inscription</h2>
-        <p class="petit">La création de compte se fait uniquement avec le lien d’inscription qu’on t’a transmis.</p>
-        <p class="petit"><?= e(texte_demande_lien($role)) ?></p>
-        <p class="petit"><a href="<?= e(url(ROLES[$role]['connexion'])) ?>">J’ai déjà un compte : me connecter</a></p>
-    </section>
-    <?php
-    require __DIR__ . '/../includes/footer.php';
-    exit;
-}
-
-/**
  * Traite le formulaire d'inscription d'un rôle ('dut1' ou 'parrain').
  * Si tout est bon : crée le compte, puis redirige vers la page de connexion du rôle.
  * Sinon : renvoie les erreurs par champ (['telephone' => 'Numéro invalide…', …]).

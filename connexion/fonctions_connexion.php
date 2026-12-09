@@ -54,7 +54,6 @@ function traiter_connexion(PDO $pdo, string|array $roles): string
 
     unset($_SESSION['echecs_connexion']);
     ouvrir_session($role, $compte);
-    accorder_acces($role); // l'espace reste ouvert sur cet appareil (ex. QR scanné après expiration de la session)
     rediriger(ROLES[$role]['accueil']);
     return '';
 }

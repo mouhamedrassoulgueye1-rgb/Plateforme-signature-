@@ -10,14 +10,13 @@ Stack : HTML, CSS, JavaScript, PHP, MySQL.
 1. Installe XAMPP et clone le dépôt dans `C:\xampp\htdocs\signature2027`.
 2. Dans phpMyAdmin, exécute `sql/signature2027.sql` (base déjà créée : exécute au moins le bloc `libelle_type`, ajouté le 18/10).
 3. Pour tester avec des données : exécute `sql/donnees_test.sql` (comptes `admin` / `admin2027`, DUT1 et parrains avec le mot de passe `motdepasse`). **Il vide les tables : jamais sur la vraie base.**
-4. Copie `config/db.example.php` en `config/db.php` (ce fichier n'est pas versionné). Les clés des liens (`ACCES_*`, `INVITATION_*`) sont facultatives : sans elles, le site les crée dans `config/cles.php` (non versionné) et affiche les liens sur `admin/index.php`.
-5. Ouvre http://localhost/signature2027
+4. Copie `config/db.example.php` en `config/db.php` (ce fichier n'est pas versionné).5. Ouvre http://localhost/signature2027
 
 ## Arborescence et responsables
 
 | Fichier | Rôle | Équipe |
 |---|---|---|
-| `index.php` | Racine neutre : nom du site seulement. Chaque espace est caché (404) sans son lien `?acces=…` (clés `ACCES_*`) | Commun |
+| `index.php` | Racine neutre. Chaque espace a ses liens : `connexion/dut1.php`, `connexion/parrain.php`, `inscription/dut1.php`, `inscription/parrain.php` | Commun |
 | `.htaccess`, `404.php` | Une seule page « introuvable » pour tout le site ; jamais de liste de dossier ni de fichier interne (`sql/`, `config/`, `includes/`, `docs/`, `.git`, `*.md`) | Commun |
 | `config/db.example.php` | Modèle de configuration (base, `BASE_URL`) | Commun |
 | `includes/init.php` | Démarrage de chaque page : session, `$pdo`, fonctions | Commun |

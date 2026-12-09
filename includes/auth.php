@@ -58,17 +58,13 @@ function utilisateur(): ?array
 
 /**
  * Protège une page : à mettre juste après init.php, par ex. $moi = exiger_role('dut1');
- * Personne n'est connecté : redirige vers la page de connexion du rôle. Connecté avec un autre rôle : vers son accueil.
+ * Personne n'est connecté : redirige vers la page de connexion du rôle. Connecté avec un autre rôle : 404.
  */
 function exiger_role(string $role): array
 {
     global $pdo;
     $u = utilisateur();
     if ($u === null) {
-        // Visiteur sans le lien de cet espace : la page « n'existe pas » (on ne révèle pas sa page de connexion)
-        if ($role !== 'admin' && !acces_espace($role)) {
-            page_introuvable();
-        }
         flash('erreur', 'Connecte-toi pour accéder à cette page.');
         rediriger(ROLES[$role]['connexion']);
     }
@@ -86,14 +82,6 @@ function exiger_role(string $role): array
         fermer_session();
         flash('erreur', 'Ton compte n’est plus actif. Contacte l’administration.');
         rediriger($r['connexion']);
-    }
-    // Toute personne connectée reçoit l'accès durable à son espace (comptes déjà connectés lors de la
-    // mise en ligne des espaces cachés : ils gardent leur page de connexion même après la fin de la session)
-    if ($role !== 'admin') {
-        $cookie = $_COOKIE[cookie_acces_nom($role)] ?? null;
-        if (!is_string($cookie) || !hash_equals(cookie_acces_valeur($role), $cookie)) {
-            accorder_acces($role);
-        }
     }
     return $u;
 }

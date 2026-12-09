@@ -67,31 +67,26 @@ admin_debut('Tableau de bord', 'tableau');
 
 <?php
 // Liens à transmettre aux parrains et à la promo, qui les font suivre
-// (clés ACCES_* et INVITATION_* de config/db.php, sinon créées automatiquement dans config/cles.php)
 $origine = (!empty($_SERVER['HTTPS']) && $_SERVER['HTTPS'] !== 'off' ? 'https' : 'http') . '://' . ($_SERVER['HTTP_HOST'] ?? 'localhost');
 $liens_admin = [
-    'Lien de l’espace (se connecter)' => ['lien_acces', 'ACCES_', 'l’espace reste ouvert à tous'],
-    'Lien d’inscription (créer un compte)' => ['lien_invitation', 'INVITATION_', 'inscription fermée'],
+    'Se connecter'     => fn(string $role): string => url(ROLES[$role]['connexion']),
+    'Créer un compte'  => fn(string $role): string => url('inscription/' . $role . '.php'),
 ];
 ?>
 <section class="carte">
     <div class="admin-titre-section">
         <h2>Liens à transmettre</h2>
     </div>
-    <p class="petit">Les espaces sont cachés : sans son lien, une page d’espace répond « page introuvable ». Donne ces liens aux parrains et à la promo, qui les font suivre. Les liens DUT1 ne vont qu’aux DUT1, les liens parrain qu’aux parrains, marraines et Mames.</p>
+    <p class="petit">Les liens DUT1 ne vont qu’aux DUT1, les liens parrain qu’aux parrains, marraines et Mames.</p>
     <table class="tableau">
         <thead><tr><th></th><th>DUT1</th><th>Parrain, marraine ou Mame</th></tr></thead>
         <tbody>
-        <?php foreach ($liens_admin as $titre_lien => [$fonction, $prefixe, $si_absent]): ?>
+        <?php foreach ($liens_admin as $titre_lien => $fonction): ?>
             <tr>
                 <th scope="row"><?= e($titre_lien) ?></th>
-                <?php foreach (['dut1', 'parrain'] as $role): $lien = $fonction($role); ?>
+                <?php foreach (['dut1', 'parrain'] as $role): ?>
                     <td>
-                        <?php if ($lien === ''): ?>
-                            <span class="petit">Clé <?= e($prefixe . strtoupper($role)) ?> impossible à créer (dossier config non inscriptible) : <?= e($si_absent) ?>. Ajoute-la dans config/db.php.</span>
-                        <?php else: ?>
-                            <input type="text" readonly value="<?= e($origine . $lien) ?>" onclick="this.select()" style="width:100%">
-                        <?php endif; ?>
+                        <input type="text" readonly value="<?= e($origine . $fonction($role)) ?>" onclick="this.select()" style="width:100%">
                     </td>
                 <?php endforeach; ?>
             </tr>

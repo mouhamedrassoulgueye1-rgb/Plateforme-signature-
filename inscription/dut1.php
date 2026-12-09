@@ -10,9 +10,6 @@ if ($u = utilisateur()) {
     rediriger(ROLES[$u['role']]['accueil']);
 }
 
-// Création de compte uniquement avec le lien transmis par un parrain ou la promo
-exiger_invitation('dut1');
-
 $erreurs = [];
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     $erreurs = traiter_inscription($pdo, 'dut1');
